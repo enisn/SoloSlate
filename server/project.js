@@ -1,0 +1,196 @@
+import { boardText, parseBoard, validateCanvas } from './formats.js'
+import fs from 'node:fs'
+import path from 'node:path'
+import { randomUUID } from 'node:crypto'
+import YAML from 'yaml'
+import { stateDir, read, save, slug, locate, digest, relative, check } from './files.js'
+import { discover, isDoc, summarize } from './discovery.js'
+
+const boardsDir = stateDir + '/Boards'
+const id = () => randomUUID().slice(0, 8)
+const validId = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,119}$/.test(value)
+const title = (value) => typeof value === 'string' && value.trim() && value.length <= 240
+const list = (v) => Array.isArray(v) && v.length > 0
+const isRef = (v) => relative(v) && isDoc(v)
+
+export function validateBoard(board) {
+  check(
+    board?.version === 1 && title(board.name) && list(board.columns),
+    'A board needs version 1, a name and columns',
+  )
+  for (const column of board.columns) {
+    check(title(column?.name) && Array.isArray(column.cards), 'Every column needs a name and cards array')
+    for (const card of column.cards) {
+      check(
+        card && (card.ref !== undefined ? isRef(card.ref) : title(card.title)),
+        'Card needs a project reference or a title',
+      )
+      check(card.title === undefined || title(card.title), 'Invalid title')
+      check(card.body === undefined || typeof card.body === 'string', 'Invalid card text')
+    }
+  }
+  return board
+}
+function parseNote(text) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
+  check(match, 'Missing note header')
+  const meta = YAML.parse(match[1], { maxAliasCount: 0 })
+  return validateNote({ ...meta, body: text.slice(match[0].length).trimEnd() })
+}
+function validateNote(note) {
+  check(note?.soloslate === true, 'Only SoloSlate inbox notes can be edited here')
+  check(title(note?.title) && typeof note.body === 'string', 'Note needs a title and text')
+  check(['pending', 'clarifying', 'planned', 'archived'].includes(note.status), 'Unknown note status')
+  check(!note.plan || isRef(note.plan), 'Invalid plan path')
+
+  return note
+}
+function writeNote(note) {
+  const { body, ...data } = validateNote(note)
+  return '---\n' + YAML.stringify(data, { lineWidth: 0 }) + '---\n' + body.trimEnd() + '\n'
+}
+function loadManaged(root, dir, ext, parse, warnings) {
+  const folder = path.dirname(locate(root, dir + '/_'))
+  if (!fs.existsSync(folder)) return []
+  const result = []
+  for (const file of fs.readdirSync(folder).sort()) {
+    if (!file.endsWith(ext)) continue
+    const key = file.slice(0, -ext.length),
+      ref = dir + '/' + file
+    try {
+      check(validId(key), 'Expected a lowercase filename with letters, numbers, hyphens or underscores')
+      const text = read(root, ref),
+        data = parse(text)
+      result.push({ key, ref, rev: digest(text), data })
+    } catch (error) {
+      warnings.push(ref + ' • ' + error.message)
+    }
+  }
+  return result
+}
+export function project(directory) {
+  const root = fs.realpathSync(directory),
+    cache = new Map()
+  const inbox =
+    ['Inbox', 'inbox', 'Docs/Inbox', 'docs/inbox'].find((d) => fs.existsSync(path.join(root, d))) || 'Inbox'
+  function notePath(key) {
+    check(relative(key) && !key.includes('/') && key.length < 240, 'Invalid note identifier')
+    return inbox + '/' + key + '.md'
+  }
+  function snapshot() {
+    const { docs, warnings, excluded } = discover(root, cache)
+    let boards = [],
+      notes = [],
+      canvases = []
+    try {
+      boards = loadManaged(root, boardsDir, '.md', (s) => validateBoard(parseBoard(s)), warnings)
+      for (let i = docs.length - 1; i >= 0; i--) {
+        const { path: ref, rev } = docs[i]
+        if (!ref.endsWith('.canvas')) continue
+        docs.splice(i, 1)
+        try {
+          const data = validateCanvas(JSON.parse(read(root, ref)))
+          canvases.unshift({ key: ref, ref, rev, data, name: path.basename(ref, '.canvas') })
+        } catch (error) {
+          warnings.push(ref + ' • ' + error.message)
+        }
+      }
+      const folder = path.dirname(locate(root, inbox + '/_'))
+      if (fs.existsSync(folder))
+        for (const file of fs.readdirSync(folder)) {
+          if (!file.endsWith('.md')) continue
+          const key = file.slice(0, -3),
+            ref = inbox + '/' + file
+          try {
+            const text = read(root, notePath(key))
+            if (!/^---\r?\n/.test(text) || !/^soloslate:\s*true\s*$/m.test(text.split(/\r?\n---/)[0]))
+              continue
+            const data = parseNote(text),
+              rev = digest(text)
+            notes.push({ key, ref, rev, data, modified: fs.statSync(path.join(root, ref)).mtimeMs })
+            const entry = {
+              ...summarize(ref, text),
+              title: data.title,
+              category: data.status === 'planned' && !data.plan ? 'Plans' : 'Notes',
+              modified: fs.statSync(path.join(root, ref)).mtimeMs,
+            }
+            const i = docs.findIndex((d) => d.path === ref)
+            if (i === -1) docs.push(entry)
+            else docs[i] = entry
+          } catch (e) {
+            warnings.push(ref + ' • ' + e.message)
+          }
+        }
+      notes.sort((a, b) => b.modified - a.modified)
+      docs.sort((a, b) => b.modified - a.modified)
+    } catch (error) {
+      warnings.push(error.message)
+    }
+    return { name: path.basename(root), root, inbox, canvases, docs, boards, notes, warnings, excluded }
+  }
+  function board(data, key, revision = null) {
+    validateBoard(data)
+    if (!key) key = slug(data.name) + '-' + id()
+    check(validId(key), 'Invalid board identifier')
+    const rev = save(root, boardsDir + '/' + key + '.md', boardText(data), revision)
+    return { key, rev }
+  }
+  function init() {
+    const file = boardsDir + '/project.md'
+    if (read(root, file) !== null) return { key: 'project', existing: true }
+    const { docs } = snapshot()
+    const refs = (...types) =>
+      types
+        .flatMap((type) => docs.filter((d) => d.category === type).slice(0, Math.ceil(6 / types.length)))
+        .map((d) => ({ ref: d.path }))
+    return board(
+      {
+        version: 1,
+        name: 'Project board',
+        columns: [
+          { name: 'Roadmaps', cards: refs('Roadmaps', 'Overview') },
+          { name: 'Plans', cards: refs('Plans', 'Specs', 'Tasks') },
+          { name: 'In progress', cards: [] },
+          { name: 'Done', cards: [] },
+        ],
+      },
+      'project',
+    )
+  }
+  function note(data, key, revision = null) {
+    const text = writeNote({ ...data, soloslate: true })
+    if (!key) {
+      key =
+        Array.from(data.title.trim().replace(/[\\/:*?"<>|#^[\]\x00-\x1f]/g, '-'))
+          .slice(0, 50)
+          .join('')
+          .replace(/^\.+/, '')
+          .replace(/[. ]+$/, '') || 'Idea'
+      if (read(root, notePath(key)) !== null) key += '-' + id()
+    }
+    const file = notePath(key)
+    if (revision !== null) parseNote(read(root, file) ?? '')
+    return { key, ref: file, rev: save(root, file, text, revision) }
+  }
+  function canvas(data, key, revision = null) {
+    if (!key) {
+      check(title(data?.name) && !/[\\/:*?"<>|\r\n]/.test(data.name), 'Choose a valid file name')
+      key = stateDir + '/Canvases/' + data.name.trim() + '.canvas'
+      data = { nodes: [], edges: [] }
+      revision = null
+    } else {
+      check(revision && snapshot().canvases.some((c) => c.key === key), 'Canvas missing or excluded', 409)
+    }
+    const text = JSON.stringify(validateCanvas(data), null, 2) + '\n'
+    return { key, rev: save(root, key, text, revision) }
+  }
+  function installSkill() {
+    const target = '.agents/skills/soloslate/SKILL.md'
+    const text = fs.readFileSync(new URL('../skills/soloslate/SKILL.md', import.meta.url), 'utf8')
+    const existing = read(root, target)
+    if (existing === null) save(root, target, text)
+    else check(existing === text, 'Existing skill differs. Kept ' + target + ' unchanged.', 409)
+    return { target }
+  }
+  return { root, snapshot, board, init, note, canvas, installSkill }
+}

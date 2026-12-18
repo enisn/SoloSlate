@@ -1,4 +1,4 @@
-# Project roadmap
+# SoloSlate roadmap
 
 ## Product boundary
 
@@ -17,40 +17,47 @@ A successful first session starts from a directory containing ordinary Markdown.
 ## Milestone 1 • Local workspace (MVP)
 
 ### 1. Launch and discovery
-- [ ] Serve a bundled browser app from one command. Bind to loopback and report the actual URL. Resolve all project paths from the invoking directory.
-- [ ] Scan Markdown and text, recognize common planning, specification, roadmap, agent, skill and project conventions. Skip ignored paths, heavy build output, symlinks and oversized files. Surface incomplete scans.
-- [ ] Provide a searchable document library, safe Markdown rendering and navigation to project-relative references. Keep source paths and contents intact when browsing.
-- [ ] Collect roadmaps separately and show progress where the source actually contains checklists. Keep planning context separate from inferred task status.
+- [x] Serve a bundled browser app from one command. Bind to loopback and report the actual URL. Resolve all project paths from the invoking directory.
+- [x] Scan Markdown, static HTML, JSON Canvas and text, recognize common planning, specification, roadmap, agent, skill and project conventions. Skip ignored paths, heavy build output, symlinks and oversized files. Surface incomplete scans.
+- [x] Provide a searchable document library, safe Markdown rendering and navigation to project-relative references. Keep source paths and contents intact when browsing.
+- [x] Collect roadmaps separately and show progress where the source actually contains checklists. Keep planning context separate from inferred task status.
 
 Exit check — inspect an existing large project without migrating any document. Starting the reader must leave the working tree unchanged.
 
 ### 2. Boards and persistence
-- [ ] Initialize a workspace on demand. Store one human-readable, versioned file per board. Store the order and lane membership in that file. Keep references relative to the project.
-- [ ] Create and customize multiple boards, add cards or link documents, move and reorder by pointer or keyboard. Support removing a reference without deleting its source.
-- [ ] Reopen the workspace in another checkout. Detect malformed boards, stale writes and missing files. Prevent accidental overwrites.
+- [x] Initialize a workspace on demand. Store a Markdown file per board with checkboxes and project-relative wiki links. Store the order and lane membership in that file. Keep references relative to the project.
+- [x] Create and customize multiple boards, add cards or link documents, move and reorder by pointer or keyboard. Support removing a reference without deleting its source.
+- [x] Reopen the workspace in another checkout. Detect malformed boards, stale writes and missing files. Prevent accidental overwrites.
 
 Exit check — link one document from two boards, reorder one, restart and confirm the other board and original document are unchanged.
 
 ### 3. Capture and agent handoff
-- [ ] Save ideas as individual Markdown notes. Show pending items first. Support editing, clarification, conversion to a linked plan and later retrieval of the original idea.
-- [ ] Provide concise CLI discovery and pending views. Include a project-installable skill for initialization, curation, clarification and promotion.
-- [ ] Watch the filesystem for changes from a terminal, editor or agent. Refresh open views without dropping unsaved text.
+- [x] Save ideas as individual Markdown notes. Show pending items first. Support editing, clarification, in-place conversion to a plan or association with an existing plan and later retrieval of the original idea.
+- [x] Provide concise CLI discovery and pending views. Include a project-installable skill for initialization, curation, clarification and promotion.
+- [x] Watch the filesystem for changes from a terminal, editor or agent. Refresh open views without dropping unsaved text.
 
 Exit check — capture an idea, find it with the CLI, clarify it in chat, create a plan and observe the new reference in the live browser. Repeat initialization without overwriting a curated board.
 
-### 4. Delivery
-- [ ] Exercise isolated temporary projects, scoped file access, conflict handling, Markdown safety and live updates. Run browser smoke tests covering creation, persistence, keyboard controls and narrow layouts.
-- [ ] Document installation from a private checkout, file contracts, local-only and shared Git policies, limitations, and recovery. Publish privately and verify the remote commit.
+### 4. Obsidian and diagrams
+- [x] Keep user-facing data in visible folders. Open notes through the Obsidian URI handler and resolve common Markdown and wiki links. Leave vault configuration alone.
+- [x] Discover existing JSON Canvas files. Create, position, edit and connect text and file nodes. Save coordinates and links without embedding document bodies.
+- [x] Render static HTML through an allowlist. Keep scripts, resource loads and interactive forms out of previews.
+
+Exit check — drag a node, link it to an existing document, reload, and confirm positions and connections. Reject invalid edges without overwriting the source.
+
+### 5. Delivery
+- [x] Exercise isolated temporary projects, scoped file access, conflict handling, Markdown safety and live updates. Run browser smoke tests covering creation, persistence, keyboard controls and narrow layouts.
+- [x] Document installation from a private checkout, file contracts, local-only and shared Git policies, limitations, and recovery. Publish privately and verify the remote commit.
 
 ## Milestone 2 • Better triage
 
-After real projects expose gaps in the defaults, add project-specific discovery rules, filters saved as views, archived notes, and review of potential duplicate plans. Allow agents to propose a board diff for review. Support file rename suggestions using fingerprints with explicit confirmation. A moved file should never silently link to a different document.
+After real projects expose gaps in the defaults, add project-specific discovery rules, filters saved as views, archive search, and review of potential duplicate plans. Allow agents to propose a board diff for review. Support file rename suggestions using fingerprints with explicit confirmation. A moved file should never silently link to a different document.
 
 Exit check — a large project can customize categorization and repair renamed sources with a reviewable diff. Re-running discovery preserves the developer's manual choices.
 
 ## Milestone 3 • Planning across documents
 
-Add section links, dependencies, phase ordering and an optional timeline for explicit dates. Support reusable board templates and an editable project overview. Explore a freeform canvas only if users need spatial relationships beyond columns. Keep positions in a separate versioned file per view.
+Add section links, dependencies, phase ordering and an optional timeline for explicit dates. Support reusable board templates and an editable project overview. Extend JSON Canvas with named edges, groups, custom colors, resizing handles and support for nested vaults.
 
 Exit check — connect a spec, a decision and two implementation phases without duplicating their contents. Export or copy a workspace without machine-specific paths.
 

@@ -1,0 +1,192 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import path from 'node:path'
+import fs from 'node:fs'
+import os from 'node:os'
+import { execFileSync } from 'node:child_process'
+import { project } from '../server/project.js'
+import { read, save } from '../server/files.js'
+import { parseBoard, boardText } from '../server/formats.js'
+import { serve } from '../server/http.js'
+
+function fixture(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'soloslate-'))
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }))
+  return {
+    root,
+    app: project(root),
+    write: (file, text) => save(root, file, text),
+    cli: (...args) =>
+      execFileSync(process.execPath, ['bin/cli.js', '--root', root, ...args], { encoding: 'utf8' }),
+  }
+}
+test('discovery uses existing sources, skips build output and respects nested ignores', (t) => {
+  const { app, root, write } = fixture(t)
+  for (const file of [
+    '.planning/ROADMAP.md',
+    '.agents/skills/coaching/SKILL.md',
+    '.ai/plans/scope.md',
+    'docs/Specs/search.md',
+    'CHANGELOG.md',
+    'doc.htm',
+    'notes.txt',
+  ])
+    write(file, '# A title\n\n- [ ] item\n- [x] done')
+  write('.gitignore', 'private/\n')
+  write('docs/.gitignore', '*.txt')
+  for (const file of [
+    'docs/temp.txt',
+    'private/ROADMAP.md',
+    'node_modules/README.md',
+    '.obsidian/plugins/test/README.md',
+    'Library/Cache.md',
+  ])
+    write(file, '# Skip')
+  const before = fs.readdirSync(root)
+  const { docs } = app.snapshot()
+  assert.deepEqual(docs.map((d) => d.category).sort(), [
+    'Documents',
+    'Documents',
+    'History',
+    'Plans',
+    'Roadmaps',
+    'Skills',
+    'Specs',
+  ])
+  assert.ok(docs.every((d) => d.done === 1 && d.total === 2))
+  assert.deepEqual(fs.readdirSync(root), before)
+})
+test('seed and CLI skill installation are idempotent and never copy document bodies', (t) => {
+  const { app, root, write, cli } = fixture(t)
+  write('.planning/ROADMAP.md', '# Start\nOriginal content')
+  cli('init', '--skill')
+  const board = app.snapshot().boards[0]
+  assert.equal(board.data.columns[0].cards[0].ref, '.planning/ROADMAP.md')
+  assert(!read(root, board.ref).includes('Original content'))
+  assert(read(root, '.agents/skills/soloslate/SKILL.md').includes('soloslate pending'))
+  app.board({ ...board.data, name: 'Curated' }, board.key, board.rev)
+  cli('init', '--skill')
+  assert.equal(app.snapshot().boards[0].data.name, 'Curated')
+  assert.equal(read(root, '.planning/ROADMAP.md'), '# Start\nOriginal content')
+  cli('check')
+})
+test('Markdown preserves links, checked tasks and multiline content', () => {
+  const cards = [
+    { ref: 'docs/a.md' },
+    { ref: 'docs/Hello #1.md' },
+    { title: '[[literal]]' },
+    { title: 'fix', body: 'one\n\ntwo', checked: true },
+  ]
+  assert.deepEqual(
+    parseBoard(boardText({ name: 'A', columns: [{ name: 'Test', cards }] })).columns[0].cards,
+    cards,
+  )
+  assert.throws(() => parseBoard('---\nkanban-plugin: board\n---\n## Todo\nunsupported content'))
+})
+test('two boards share a source, survive a reload and reject a stale write', (t) => {
+  const { app, root, write } = fixture(t)
+  write('plan.md', '# Original')
+  const data = {
+    version: 1,
+    name: 'Product',
+    columns: [
+      { name: 'Next', cards: [{ ref: 'plan.md' }] },
+      { name: 'Done', cards: [] },
+    ],
+  }
+  const a = app.board(data, 'a'),
+    b = app.board(data, 'b')
+  data.columns.reverse()
+  app.board(data, a.key, a.rev)
+  assert.throws(() => app.board(data, a.key, a.rev), { status: 409 })
+  const state = project(root).snapshot()
+  assert.equal(state.boards[0].data.columns[1].cards[0].ref, 'plan.md')
+  assert.equal(state.boards[1].rev, b.rev)
+  assert.equal(read(root, 'plan.md'), '# Original')
+})
+test('unmanaged inbox notes remain untouched and promotion is in place', (t) => {
+  const { app, root, write, cli } = fixture(t)
+  write('Inbox/Other note.md', '# Other')
+  write('plan.md', '# Existing')
+  cli('note', 'Kış mevsimi', 'Details')
+  const n = app.snapshot().notes[0]
+  assert.match(cli('pending'), /Kış mevsimi/)
+  const result = app.note({ ...n.data, status: 'planned', plan: 'plan.md' }, n.key, n.rev)
+  assert.equal(result.ref, n.ref)
+  assert.equal(cli('pending'), '')
+  assert.equal(app.snapshot().docs.length, 3)
+  assert.throws(() => app.note(n.data, n.key, n.rev), { status: 409 })
+  assert.equal(read(root, 'Inbox/Other note.md'), '# Other')
+  assert.equal(read(root, 'plan.md'), '# Existing')
+})
+test('an existing JSON Canvas keeps extensions and negative coordinates', (t) => {
+  const { app, write } = fixture(t)
+  write(
+    'Map.canvas',
+    JSON.stringify({
+      nodes: [{ id: 'a', type: 'text', text: 'first', x: -30, y: 2, width: 160, height: 100, color: '3' }],
+      extra: 42,
+    }),
+  )
+  const c = app.snapshot().canvases[0]
+  c.data.nodes[0].y = 13
+  app.canvas(c.data, c.key, c.rev)
+  const result = app.snapshot().canvases[0].data
+  assert.equal(result.nodes[0].x, -30)
+  assert.equal(result.nodes[0].color, '3')
+  assert.equal(result.extra, 42)
+  assert.throws(() =>
+    app.canvas({ ...result, edges: [{ id: 'e', fromNode: 'a', toNode: 'missing' }] }, c.key, c.rev),
+  )
+})
+test('malformed files do not block other boards', (t) => {
+  const { app, write } = fixture(t)
+  write('SoloSlate/Boards/invalid.md', 'bogus')
+  write('outside.canvas', 'not JSON')
+  app.init()
+  const state = app.snapshot()
+  assert.equal(state.warnings.length, 2)
+  assert.equal(state.boards.length, 1)
+})
+test('reject path traversal, source replacement and symlinked parents', (t) => {
+  const { app, root, write } = fixture(t)
+  write('a.md', '# A')
+  assert.throws(() => save(root, '../a.md', 'injected'))
+  assert.throws(() => app.note({ title: 'B', status: 'pending', body: '' }, '../a'))
+  assert.throws(() => app.canvas({ name: '../escape' }))
+  fs.symlinkSync(root, path.join(root, 'SoloSlate'), 'dir')
+  fs.symlinkSync(root, path.join(root, 'Inbox'), 'dir')
+  assert.throws(() => app.init())
+  assert.throws(() => app.note({ title: 'B', status: 'pending', body: '' }))
+  assert.equal(read(root, 'a.md'), '# A')
+})
+test('localhost API only serves discovered documents and rejects foreign writes', async (t) => {
+  const { app, write } = fixture(t)
+  write('file.md', 'Hello')
+  write('.env', 'PRIVATE')
+  const server = await serve(app)
+  try {
+    const req = (route, opts) => fetch(server.url + '/api/' + route, opts)
+    assert.equal((await req('document?path=.env')).status, 404)
+    assert.equal((await req('document?path=../file.md')).status, 404)
+    assert.deepEqual(await (await req('document?path=file.md')).json(), { text: 'Hello' })
+    assert.equal((await req('init', { method: 'POST' })).status, 403)
+    assert.equal(
+      (
+        await req('init', {
+          method: 'POST',
+          headers: {
+            Origin: 'https://example.org',
+            'X-SoloSlate': '1',
+            'Content-Type': 'application/json',
+          },
+          body: '{}',
+        })
+      ).status,
+      403,
+    )
+    assert.equal(app.snapshot().boards.length, 0)
+  } finally {
+    await server.close()
+  }
+})
