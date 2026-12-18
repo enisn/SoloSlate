@@ -43,7 +43,7 @@ export function buildPrompt(action, { name = '', file = '', columns = [] } = {})
       return (
         'Use $soloslate-kanban to update ' +
         target +
-        ' in place. Keep existing file references and unrelated card order. Run soloslate check. Please [describe the board change].'
+        ' in place. Preserve existing file references, labels and unrelated card order. Run soloslate check. Please [describe the board change].'
       )
     case 'doc':
       return (

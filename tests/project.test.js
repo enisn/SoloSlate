@@ -85,6 +85,65 @@ test('Markdown preserves links, checked tasks and multiline content', () => {
   )
   assert.throws(() => parseBoard('---\nkanban-plugin: board\n---\n## Todo\nunsupported content'))
 })
+test('card labels round-trip as trailing hashtags without changing link targets, issue numbers or details', () => {
+  const cards = [
+    {
+      title: 'Ship C# fix #123',
+      labels: ['bug', 'priority/high', 'size/m'],
+      checked: true,
+      body: 'Keep #tags here\n#not-a-label',
+    },
+    { title: 'Show #literal', labels: ['Kış', 'ui_2'] },
+    { title: 'Use \\#literal' },
+    { title: '#feature' },
+    { ref: 'docs/plan.md', labels: ['priority/low'] },
+    { ref: 'docs/Plan #1.md', labels: ['i18n', 'harita/çalışma'] },
+  ]
+  const text = boardText({ name: 'Tasks', columns: [{ name: 'Now', cards }] })
+  assert.match(text, /- \[x\] Ship C# fix #123 #bug #priority\/high #size\/m/)
+  assert(text.includes('[[docs/plan.md]] #priority/low'))
+  assert(text.includes('Show \\#literal #Kış #ui_2'))
+  const parsed = parseBoard(text.replace('#bug ', '#bug #BUG ').replaceAll('\n', '\r\n'))
+  assert.deepEqual(
+    parsed.columns[0].cards.map(({ line, ...card }) => card),
+    cards,
+  )
+  assert.equal(boardText(parsed), text)
+  for (const card of parsed.columns[0].cards) assert(text.split('\n')[card.line - 1].startsWith('- ['))
+})
+
+test('labels belong to a board, not the file, and invalid label payloads cannot add tasks', (t) => {
+  const { root, app, write } = fixture(t)
+  write('plan.md', '# Plan')
+  const board = (labels) => ({
+    name: 'Release',
+    version: 1,
+    columns: [{ name: 'Next', cards: [{ ref: 'plan.md', labels }] }],
+  })
+  app.board(board(['priority/high', 'Bug', 'bug']), 'release')
+  app.board(board(['priority/low']), 'future')
+  const saved = app.snapshot().boards
+  assert.deepEqual(saved.find((b) => b.key === 'release').data.columns[0].cards[0].labels, [
+    'priority/high',
+    'Bug',
+  ])
+  assert.deepEqual(saved.find((b) => b.key === 'future').data.columns[0].cards[0].labels, ['priority/low'])
+  for (const labels of [
+    null,
+    'one',
+    ['bad tag'],
+    ['x\n- [ ] y'],
+    ['#invalid'],
+    ['/'],
+    ['x//y'],
+    ['123'],
+    [{}],
+  ]) {
+    assert.throws(() => app.board(board(labels), 'broken'), /Invalid card labels/)
+  }
+  assert.equal(read(root, 'plan.md'), '# Plan')
+  assert.equal(read(root, 'SoloSlate/Boards/broken.md'), null)
+})
 test('two boards share a source, survive a reload and reject a stale write', (t) => {
   const { app, root, write } = fixture(t)
   write('plan.md', '# Original')

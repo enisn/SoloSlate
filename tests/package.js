@@ -88,7 +88,14 @@ try {
   const load = (name) => import(pathToFileURL(path.join(installed, 'server', name + '.js')))
   const { serve } = await load('http')
   const { project } = await load('project')
-  const server = await serve(project(cwd))
+  const app = project(cwd)
+  const board = app.snapshot().boards[0]
+  const linked = board.data.columns[0].cards[0]
+  linked.labels = ['priority/high', 'size/m']
+  app.board(board.data, board.key, board.rev)
+  assert.deepEqual(app.snapshot().boards[0].data.columns[0].cards[0].labels, linked.labels)
+  assert.equal(fs.readFileSync(path.join(cwd, 'ROADMAP.md'), 'utf8'), '# Release plan\n')
+  const server = await serve(app)
   try {
     const html = await (await fetch(server.url)).text()
     const assets = [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map((m) => m[1])

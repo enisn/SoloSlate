@@ -1,3 +1,4 @@
+import { validLabel } from './labels.js'
 import { boardText, parseBoard, validateCanvas } from './formats.js'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -37,6 +38,10 @@ export function validateBoard(board) {
         'Card needs a project reference or a title',
       )
       check(card.title === undefined || title(card.title), 'Invalid title')
+      check(
+        card.labels === undefined || (Array.isArray(card.labels) && card.labels.every(validLabel)),
+        'Invalid card labels. Use words, hyphens, underscores or nested labels separated by slashes.',
+      )
       check(card.body === undefined || typeof card.body === 'string', 'Invalid card text')
     }
   }
@@ -205,12 +210,13 @@ export function project(directory) {
       const existing = read(root, target)
       if (existing === null) save(root, target, text)
       else if (existing !== text) {
-        // Only migrate the untouched, previously shipped single-skill edition.
-        if (
-          name === 'soloslate' &&
-          digest(existing) === '041f794b2e361ae38c3faf54aadf1acee5be1ecbcb941ee32a3ffec5db68c024'
-        )
-          save(root, target, text, digest(existing))
+        // Only upgrade byte-identical copies from earlier releases.
+        const previous = {
+          soloslate: '041f794b2e361ae38c3faf54aadf1acee5be1ecbcb941ee32a3ffec5db68c024',
+          'soloslate-kanban': '74752cbba454fefa777acb0a4367e16bee8f9660de30e584c27eeb6d267892c7',
+        }
+        const revision = digest(existing)
+        if (previous[name] === revision) save(root, target, text, revision)
         else {
           kept.push(target)
           continue

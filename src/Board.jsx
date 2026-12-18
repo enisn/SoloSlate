@@ -1,7 +1,19 @@
+import { distinctLabels, labelKey, validLabel } from '../server/labels.js'
 import { AskAgent, Prompt } from './Prompts'
 import React, { useState, useRef } from 'react'
-import { Plus, Settings2, ArrowUp, ArrowDown, Trash2, SquarePen, Link2, Copy } from 'lucide-react'
-import { useProject, go, href, request, Tag, Progress, Dialog, DocumentSelect, Obsidian } from './common'
+import { Plus, Settings2, ArrowUp, ArrowDown, Trash2, SquarePen, Link2, X } from 'lucide-react'
+import {
+  useProject,
+  go,
+  href,
+  request,
+  Tag,
+  Progress,
+  Dialog,
+  DocumentSelect,
+  Obsidian,
+  CopyReference,
+} from './common'
 
 const newBoard = () => ({
   version: 1,
@@ -92,7 +104,77 @@ export function BoardEditor({ board, source }) {
     </Dialog>
   )
 }
-export function CardEditor({ board, ci = 0, index, source }) {
+function boardLabels(board) {
+  return distinctLabels(
+    board.data.columns.flatMap((col) => col.cards.flatMap((card) => card.labels || [])),
+  ).sort((a, b) => a.localeCompare(b))
+}
+
+function labelNames(value) {
+  return distinctLabels(
+    value
+      .split(/[\s,]+/)
+      .filter(Boolean)
+      .map((token) => token.replace(/^#/, '')),
+  )
+}
+function labelText(names) {
+  return names.map((name) => '#' + name).join(' ')
+}
+
+function LabelField({ board, value, onChange }) {
+  const chosen = labelNames(value)
+  const choices = boardLabels(board)
+  const active = new Set(chosen.map(labelKey))
+  const last = value.split(/[\s,]/).at(-1).replace(/^#/, '')
+  const query = choices.some((name) => labelKey(name) === labelKey(last)) ? '' : labelKey(last)
+  const matches = choices.filter((name) => !active.has(labelKey(name)) && labelKey(name).includes(query))
+  function add(name) {
+    const tokens = value.split(/[\s,]+/).filter(Boolean)
+    if (query || tokens.at(-1) === '#') tokens.pop()
+    onChange([...tokens, '#' + name].join(' ') + ' ')
+  }
+  return (
+    <div>
+      <label>
+        Labels
+        <input
+          aria-describedby="label-help"
+          placeholder="#priority/high #size/m #bug"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </label>
+      <small id="label-help">Separate labels with spaces or commas. The # is optional.</small>
+      <div className="label-list">
+        {chosen.filter(validLabel).map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="plain tag card-label"
+            aria-label={'Remove label #' + name}
+            onClick={() => onChange(labelText(chosen.filter((other) => other !== name)) + ' ')}
+          >
+            #{name} <X size={13} />
+          </button>
+        ))}
+        {matches.slice(0, 6).map((name) => (
+          <button
+            key={name}
+            type="button"
+            className="plain tag suggestion"
+            aria-label={'Add label #' + name}
+            onClick={() => add(name)}
+          >
+            <Plus size={13} /> #{name}
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function CardEditor({ board, ci = 0, index, source, initialLabel }) {
   const { state } = useProject()
   const [target, setTarget] = useState(board || state.boards[0])
   const card = board?.data.columns[ci].cards[index]
@@ -102,6 +184,7 @@ export function CardEditor({ board, ci = 0, index, source }) {
     [body, setBody] = useState(card?.body || '')
   const [column, setColumn] = useState(ci),
     [pos, setPos] = useState(index ?? -1)
+  const [labels, setLabels] = useState(labelText(card?.labels || (initialLabel ? [initialLabel] : [])))
   const [checked, setChecked] = useState(!!card?.checked)
   const [remove, askRemove] = useState(false)
   if (!target) return <BoardEditor source={source} />
@@ -114,6 +197,13 @@ export function CardEditor({ board, ci = 0, index, source }) {
         throw Error('This document is already on the board.')
       const next = linking ? { ...card, ref } : { ...card, title: title.trim(), body }
       const cards = data.columns[column].cards
+      const names = labelNames(labels)
+      if (!names.every(validLabel))
+        throw Error(
+          'Use letters, numbers, hyphens, underscores and / between groups. A label cannot be only digits.',
+        )
+      if (names.length) next.labels = names
+      else delete next.labels
       next.checked = checked
       cards.splice(pos === -1 ? cards.length : pos, 0, next)
     }
@@ -150,12 +240,7 @@ export function CardEditor({ board, ci = 0, index, source }) {
           {!card && !source && (
             <div className="switch">
               {['Text card', 'Link document'].map((s, i) => (
-                <button
-                  key={s}
-                  type="button"
-                  aria-pressed={linking === !!i}
-                  onClick={() => setLinking(!!i)}
-                >
+                <button key={s} type="button" aria-pressed={linking === !!i} onClick={() => setLinking(!!i)}>
                   {s}
                 </button>
               ))}
@@ -203,6 +288,7 @@ export function CardEditor({ board, ci = 0, index, source }) {
               </select>
             </label>
           )}
+          <LabelField board={target} value={labels} onChange={setLabels} />
           <label className="donecheck">
             <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />{' '}
             Completed
@@ -243,11 +329,15 @@ export function CardEditor({ board, ci = 0, index, source }) {
   )
 }
 export function Board({ board }) {
-  const { state, setModal, report, refresh, notify } = useProject()
+  const { state, setModal, report, refresh } = useProject()
   const drag = useRef(null)
   const [marker, mark] = useState('')
+  const [filter, setFilter] = useState('')
   if (!board)
     return <div className="empty">This board is unavailable. Select another or check for file errors.</div>
+  const labels = boardLabels(board)
+  const selected = labels.find((name) => labelKey(name) === filter)
+  const matches = (card) => !selected || card.labels?.some((name) => labelKey(name) === filter)
   function stop() {
     drag.current = null
     mark('')
@@ -283,25 +373,19 @@ export function Board({ board }) {
       onDrop: (e) => drop(e, column, index),
     }
   }
-  async function copyReference(card, column, doc) {
+  function cardReference(card, column, doc) {
     const heading = [board.data.name, column, doc?.title || card.title || 'Missing document'].join(' → ')
-    const text = [board.ref + ':' + card.line, heading, card.ref].filter(Boolean).join('\n')
-    try {
-      await navigator.clipboard.writeText(text)
-      notify('Card reference copied')
-    } catch {
-      setModal(
-        <Dialog title="Copy reference">
-          <label>
-            Copy this text to your agent
-            <textarea readOnly data-focus rows={5} value={text} onFocus={(e) => e.target.select()} />
-          </label>
-        </Dialog>,
-      )
-    }
+    return [board.ref + ':' + card.line, heading, card.ref].filter(Boolean).join('\n')
   }
   function edit(ci, index) {
-    setModal(<CardEditor board={board} ci={ci} index={index} />)
+    setModal(
+      <CardEditor
+        board={board}
+        ci={ci}
+        index={index}
+        initialLabel={index === undefined ? selected : undefined}
+      />,
+    )
   }
   return (
     <section className="board-page">
@@ -311,6 +395,21 @@ export function Board({ board }) {
           <div className="filepath">{board.ref}</div>
         </div>
         <div className="row wrap">
+          {labels.length > 0 && (
+            <select
+              aria-label="Filter by label"
+              className="label-filter"
+              value={selected ? filter : ''}
+              onChange={(e) => setFilter(e.target.value)}
+            >
+              <option value="">All labels</option>
+              {labels.map((name) => (
+                <option key={name} value={labelKey(name)}>
+                  #{name}
+                </option>
+              ))}
+            </select>
+          )}
           <AskAgent action="board" file={board.ref} />
           <Obsidian file={board.ref} />
           <button onClick={() => setModal(<BoardEditor board={board} />)}>
@@ -324,13 +423,14 @@ export function Board({ board }) {
             <header>
               <span className="dot" />
               <h3>{name}</h3>
-              <small>{cards.length}</small>
+              <small>{selected ? cards.filter(matches).length + '/' + cards.length : cards.length}</small>
               <span className="grow" />
               <button className="icon" aria-label={'New card in ' + name} onClick={() => edit(ci)}>
                 <Plus />
               </button>
             </header>
             {cards.map((card, i) => {
+              if (!matches(card)) return null
               const doc = state.docs.find((d) => d.path === card.ref)
               return (
                 <article
@@ -348,14 +448,11 @@ export function Board({ board }) {
                     {card.checked && <span className="complete">✓ Done</span>}
                     <Tag kind={doc?.category || (card.ref ? 'Missing' : 'Card')} />
                     <span className="grow" />
-                    <button
-                      aria-label="Copy reference"
-                      className="icon"
-                      title="Copy reference"
-                      onClick={() => copyReference(card, name, doc)}
-                    >
-                      <Copy size={15} />
-                    </button>
+                    <CopyReference
+                      compact
+                      text={cardReference(card, name, doc)}
+                      message="Card reference copied"
+                    />
                     <button aria-label="Edit card" className="icon" onClick={() => edit(ci, i)}>
                       <SquarePen size={15} />
                     </button>
@@ -370,6 +467,22 @@ export function Board({ board }) {
                     </button>
                   )}
                   {card.body && <p>{card.body}</p>}
+                  {!!card.labels?.length && (
+                    <div className="label-list">
+                      {card.labels.map((name) => (
+                        <button
+                          type="button"
+                          key={name}
+                          className="plain tag card-label"
+                          aria-label={'Filter by #' + name}
+                          aria-pressed={filter === labelKey(name)}
+                          onClick={() => setFilter(filter === labelKey(name) ? '' : labelKey(name))}
+                        >
+                          #{name}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {card.ref && (
                     <div className="ref" title={card.ref}>
                       <Link2 size={13} />

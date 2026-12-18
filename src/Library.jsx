@@ -13,6 +13,7 @@ import {
   Progress,
   Dialog,
   DocumentSelect,
+  CopyReference,
   Obsidian,
   pending,
   kinds,
@@ -142,6 +143,7 @@ export function Inbox() {
               <div className="row">
                 <span className={'tag ' + n.data.status}>{n.data.status}</span>
                 <span className="grow" />
+                <CopyReference compact text={n.ref} />
                 <button
                   className="icon"
                   aria-label="Edit idea"
@@ -182,10 +184,9 @@ export function Inbox() {
 }
 export function Library({ kind = '', query }) {
   const { state, setModal } = useProject()
+  const noteRefs = new Set(state.notes.map((n) => n.ref))
   const all = state.docs.filter((d) => !kind || d.category === kind)
-  const rows = all.filter((d) =>
-    (d.title + ' ' + d.path).toLowerCase().includes(query.trim().toLowerCase()),
-  )
+  const rows = all.filter((d) => (d.title + ' ' + d.path).toLowerCase().includes(query.trim().toLowerCase()))
   const [max, setMax] = useState(100)
   return (
     <section className="page">
@@ -223,15 +224,18 @@ export function Library({ kind = '', query }) {
             const Icon = kinds[d.category] || FileText
             return (
               <div key={d.path} className="docrow">
-                <a href={href('doc', d.path)}>
-                  <span className={'fileicon ' + d.category}>
-                    <Icon size={18} />
-                  </span>
-                  <span>
-                    <strong>{d.title}</strong>
-                    <span className="filepath">{d.path}</span>
-                  </span>
-                </a>
+                <div className="row doc-name">
+                  <a href={href('doc', d.path)}>
+                    <span className={'fileicon ' + d.category}>
+                      <Icon size={18} />
+                    </span>
+                    <span>
+                      <strong>{d.title}</strong>
+                      <span className="filepath">{d.path}</span>
+                    </span>
+                  </a>
+                  {noteRefs.has(d.path) && <CopyReference compact text={d.path} />}
+                </div>
                 <Tag kind={d.category} />
                 <span className="modified">
                   {new Date(d.modified).toLocaleDateString('en', { day: 'numeric', month: 'short' })}
@@ -359,6 +363,7 @@ export function Reader({ file }) {
           </button>
         )}
         <button onClick={() => R(!raw)}>{raw ? 'Preview' : 'Source'}</button>
+        {note && <CopyReference text={note.ref} />}
         <AskAgent action={note ? 'idea' : 'doc'} file={file} />
         <Obsidian file={file} />
         <button onClick={() => setModal(<CardEditor source={file} />)}>
@@ -406,10 +411,7 @@ export function Reader({ file }) {
               <h1>{doc.title}</h1>
             )}
             {note?.data.plan && <a href={href('doc', note.data.plan)}>Open linked plan</a>}
-            <Markdown
-              remarkPlugins={[gfm, wiki]}
-              components={{ a: link, img: ({ alt }) => <em>{alt}</em> }}
-            >
+            <Markdown remarkPlugins={[gfm, wiki]} components={{ a: link, img: ({ alt }) => <em>{alt}</em> }}>
               {text}
             </Markdown>
           </>

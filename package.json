@@ -1,6 +1,6 @@
 {
   "name": "soloslate",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "A local workspace for project docs, Markdown Kanban boards, quick notes and Obsidian-compatible JSON Canvas diagrams.",
   "license": "MIT",
   "author": "Enis Necipoglu (https://github.com/enisn)",
@@ -46,7 +46,10 @@
     "start": "node bin/cli.js",
     "test": "node --test tests/*.test.js",
     "test:ui": "node tests/browser.js",
-    "test:package": "node tests/package.js"
+    "test:package": "node tests/package.js",
+    "site:build": "node site/build.js",
+    "site:demo": "node site/demo.js",
+    "test:site": "node site/check.js"
   },
   "dependencies": {
     "chokidar": "^6.0.1",
@@ -64,5 +67,13 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "vite": "^8.4.4"
+  },
+  "homepage": "https://enisn.github.io/SoloSlate/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/enisn/SoloSlate.git"
+  },
+  "bugs": {
+    "url": "https://github.com/enisn/SoloSlate/issues"
   }
 }

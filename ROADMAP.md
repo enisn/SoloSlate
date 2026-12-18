@@ -27,12 +27,14 @@ Exit check — inspect an existing large project without migrating any document.
 ### 2. Boards and persistence
 - [x] Initialize a workspace on demand. Store a Markdown file per board with checkboxes and project-relative wiki links. Store the order and lane membership in that file. Keep references relative to the project.
 - [x] Create and customize multiple boards, add cards or link documents, move and reorder by pointer or keyboard. Support removing a reference without deleting its source.
+- [x] Assign optional labels to individual cards. Keep nested tags such as `#priority/high` and `#size/m` in the board Markdown. Reuse labels in the card editor and filter a board by label.
 - [x] Reopen the workspace in another checkout. Detect malformed boards, stale writes and missing files. Prevent accidental overwrites.
 
 Exit check — link one document from two boards, reorder one, restart and confirm the other board and original document are unchanged.
 
 ### 3. Capture and agent handoff
 - [x] Save ideas as individual Markdown notes. Show pending items first. Support editing, clarification, in-place conversion to a plan or association with an existing plan and later retrieval of the original idea.
+- [x] Copy the project-relative path of a saved idea from Inbox, the document list or the reader for use in an existing conversation.
 - [x] Provide concise CLI discovery and pending views. Include a project-installable skill for initialization, curation, clarification and promotion.
 - [x] Watch the filesystem for changes from a terminal, editor or agent. Refresh open views without dropping unsaved text.
 

@@ -401,7 +401,11 @@ small {
 .docrow:not(.labels):hover {
   background: #fafaff;
 }
+.doc-name {
+  min-width: 0;
+}
 .docrow a {
+  flex: 1;
   display: flex;
   align-items: center;
   min-width: 0;
@@ -654,6 +658,44 @@ progress {
   gap: 5px;
   color: #777f95;
   margin-top: 13px;
+}
+.label-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.label-list:not(:empty) {
+  margin-top: 9px;
+}
+.label-list .tag {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  min-height: 25px;
+  max-width: 100%;
+  --fg: var(--accent);
+  --bg: color-mix(in srgb, var(--accent) 10%, transparent);
+}
+.label-list .suggestion {
+  --fg: var(--muted);
+  --bg: transparent;
+  border: 1px dashed var(--line);
+}
+.label-list .tag:hover,
+.label-list .tag[aria-pressed='true'] {
+  border-color: var(--accent);
+  --bg: color-mix(in srgb, var(--accent) 19%, transparent);
+}
+.label-filter {
+  width: auto;
+  max-width: min(100%, 185px);
+  padding: 8px 10px;
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--ink);
+}
+#label-help {
+  display: block;
+  margin-top: 5px;
 }
 .card .progress {
   margin-top: 10px;

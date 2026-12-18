@@ -1,0 +1,65 @@
+# Using SoloSlate
+
+Start in a folder with Node.js 22.13+ and npm. Run `npx soloslate`, follow the local URL if needed and press Ctrl+C to stop it. SoloSlate watches the files on disk. If a native watch fails, the Polling indicator means the server checks for changes every 2.5 seconds.
+
+## CLI
+
+Use `npx` before any command below or install once with `npm install -g soloslate`. Add `--root /path/to/project` to work in a different directory.
+
+| Command | Effect |
+| --- | --- |
+| `soloslate --no-open --port 0` | Pick an available local port and print the URL |
+| `soloslate scan Plans` | List plan titles and paths without reading bodies into a chat |
+| `soloslate init` | Seed a small board from existing documents, preserving an existing project board |
+| `soloslate init --skill` | Also install the agent skills inside this project |
+| `soloslate skill` | Install the four skills and preserve customized copies |
+| `soloslate boards` | Show the location and columns of each board |
+| `soloslate note "Investigate offline mode" "Ask which data must be available."` | Add one pending Markdown idea |
+| `soloslate canvases --json` | List diagram paths with node and edge counts |
+| `soloslate pending --json` | List pending and clarifying notes |
+| `soloslate check` | Report scan warnings, invalid files and broken project references |
+
+## What gets written
+
+- `SoloSlate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.
+- `SoloSlate/Canvases/<name>.canvas` holds positions and edges in [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/). Existing canvases elsewhere in the selected directory open in place.
+- `Inbox/<title>.md` holds a note. SoloSlate also detects existing `inbox/`, `Docs/Inbox/` or `docs/inbox/`. It manages only notes with `soloslate: true`, a title, and a status of pending, clarifying, planned or archived. A plan path is optional. Unmarked notes remain ordinary documents.
+- Files matching `.agents/skills/soloslate*/SKILL.md` contain the optional agent guides. SoloSlate preserves existing customized copies.
+
+Commit the files to share a layout. For personal use, add `/SoloSlate/` and selected new inbox files to `.git/info/exclude` or your project's ignore rules. Avoid ignoring an existing shared inbox. SoloSlate still reads its own workspace files and marked ideas even when ignored. Review content before sharing. No Git command runs automatically.
+
+## Interoperability and limits
+
+Use the project root as the vault root for matching links. The **Obsidian** button uses [Obsidian URI](https://obsidian.md/help/uri) and requires a registered local vault. Standard Markdown, simple wiki links, board headings and tasks are portable. Obsidian may hide dot-folders such as `.planning`. SoloSlate indexes eligible files there directly. It leaves vault settings and hidden source paths intact.
+
+The diagram editor focuses on text and file nodes. Custom Obsidian plugins, query blocks, transclusion, advanced canvas styles and per-plugin board settings are outside the supported subset. Edit ordinary documents in your editor. HTML previews are sanitized, and Markdown previews omit remote assets and embedded HTML. The reader handles common project-relative links and unambiguous wiki names. It does not implement heading jumps, full-text indexing or automatic rename tracking.
+
+After an external edit, a stale save is rejected. Copy your draft before closing it, reopen the item and reconcile. The writer checks revisions and uses a same-directory temporary file. There is no cross-process lock or automatic merge. Malformed sources are reported as warnings. Fix the named file in your editor. Keep backups or use Git.
+
+SoloSlate follows your system theme by default. Light and dark overrides are stored in the browser for the current origin. Discovery respects project `.gitignore` rules for ordinary content and skips symlinks, build caches, dependencies, Obsidian settings and files above 2 MiB.
+
+
+
+## Labels
+
+A label is an optional hashtag at the end of a card’s first line. These two cards are part of a single board, with no labels added to the source file.
+
+```markdown
+## In progress
+
+- [ ] [[docs/Plans/Offline.md]] #priority/high #size/m
+- [ ] Test airplane mode #bug #field-test
+    Try the saved map with all radios disabled.
+```
+
+In **Edit card**, enter labels with or without the hash and separate them with spaces or commas. Select a suggestion to reuse an existing board label. Select a label on the card to filter the board. Select it again or choose **All labels** to clear the filter. New cards created in a filtered column start with that label.
+
+Use letters, digits, underscores and hyphens. A slash separates groups. Labels ignore case and repeated labels appear once. Numeric references such as `#123` stay in the title. For a literal trailing hashtag, enter the full title in the title field or escape the hash in Markdown with `\#literal`. Tags in the details remain text. Plain trailing hashtags on older boards are recognized as labels. Use 0.2.0 or later to edit boards with labels.
+
+Priority and size are optional naming conventions. Use the terms your team already knows. SoloSlate preserves manual card order.
+
+## Working with coding agents
+
+Use **Copy reference** to paste the path to an Inbox note into a conversation. A card reference includes the board path and line number, column, title and any linked file. Line numbers can change. Confirm the title and source before modifying a moved card.
+
+Use **Agent prompt** to copy a longer request including the relevant context. SoloSlate never starts an agent. Run `npx soloslate skill` again to update an unmodified guide after upgrading the CLI. Review any customized guides separately.

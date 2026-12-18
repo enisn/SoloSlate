@@ -12,6 +12,7 @@ import {
   PenTool,
   StickyNote,
   CircleCheck,
+  Copy,
 } from 'lucide-react'
 export const Context = createContext(null)
 export const useProject = () => useContext(Context)
@@ -63,6 +64,43 @@ export function Progress({ doc }) {
     </span>
   ) : null
 }
+export function CopyReference({ text, compact = false, message = 'Note reference copied' }) {
+  const { notify, setModal } = useProject()
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(text)
+      notify(message)
+    } catch {
+      setModal(
+        <Dialog title="Copy reference">
+          <label>
+            Copy this reference manually
+            <textarea
+              readOnly
+              data-focus
+              rows={text.includes('\n') ? 5 : 2}
+              value={text}
+              onFocus={(e) => e.target.select()}
+            />
+          </label>
+        </Dialog>,
+      )
+    }
+  }
+  return (
+    <button
+      type="button"
+      aria-label="Copy reference"
+      className={compact ? 'icon' : undefined}
+      title={compact ? 'Copy reference' : undefined}
+      onClick={copy}
+    >
+      <Copy size={compact ? 15 : 16} />
+      {!compact && 'Copy reference'}
+    </button>
+  )
+}
+
 export function Obsidian({ file }) {
   const { state } = useProject()
   if (!/\.(md|canvas)$/i.test(file)) return null

@@ -39,9 +39,9 @@ npm test
 npm run test:ui
 npm audit
 npm pack
-tar -tzf soloslate-0.1.0.tgz
-npm run test:package -- ./soloslate-0.1.0.tgz
-npm publish --dry-run ./soloslate-0.1.0.tgz --access public --registry=https://registry.npmjs.org/
+tar -tzf soloslate-0.2.0.tgz
+npm run test:package -- ./soloslate-0.2.0.tgz
+npm publish --dry-run ./soloslate-0.2.0.tgz --access public --registry=https://registry.npmjs.org/
 ```
 
 `npm pack` sırasında [prepack](https://docs.npmjs.com/cli/v11/using-npm/scripts/) arayüzü yeniden derler. Paket testi seçilen arşivi geçici bir projeye kurar, izin verilen dosyaları, lisansları, dört skill'i, CLI ve HTTP sunucusunu doğrular. Test paketi yüklemez.
@@ -53,9 +53,9 @@ SoloSlate MIT lisanslıdır. Fontların, ikonların ve derlenmiş bağımlılık
 İlk komut incelenen arşivi [herkese açık yayımlar](https://docs.npmjs.com/creating-and-publishing-unscoped-public-packages/). Tarayıcıda bu yayın için doğrulama istenebilir. Sonraki komutlarla kayıtlı sürüm ve paket bütünlüğünü kontrol et. `dist.integrity` ile yerel SHA-512 değerinin eşleşmesi gerekir.
 
 ```sh
-npm publish ./soloslate-0.1.0.tgz --access public --registry=https://registry.npmjs.org/
-npm view soloslate@0.1.0 version dist.integrity --registry=https://registry.npmjs.org/
-node -e "console.log('sha512-' + require('node:crypto').createHash('sha512').update(require('node:fs').readFileSync('soloslate-0.1.0.tgz')).digest('base64'))"
+npm publish ./soloslate-0.2.0.tgz --access public --registry=https://registry.npmjs.org/
+npm view soloslate@0.2.0 version dist.integrity --registry=https://registry.npmjs.org/
+node -e "console.log('sha512-' + require('node:crypto').createHash('sha512').update(require('node:fs').readFileSync('soloslate-0.2.0.tgz')).digest('base64'))"
 ```
 
-Boş bir dizinde `npx soloslate@0.1.0 --help` ile son bir kontrol yap. Aynı ad ve sürüm [tekrar kullanılamaz](https://docs.npmjs.com/cli/v11/commands/npm-publish/). Sonraki düzeltme için `npm version patch --no-git-tag-version` ile sürümü artırabilir, README görsel adreslerindeki sürümü güncelleyip yeni arşivi test edebilirsin. Arşivleri Git'e ekleme. Düzenli yayımlarda [GitHub Actions üzerinden Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) değerlendirilebilir.
+Boş bir dizinde `npx soloslate@0.2.0 --help` ile son bir kontrol yap. Aynı ad ve sürüm [tekrar kullanılamaz](https://docs.npmjs.com/cli/v11/commands/npm-publish/). Sonraki düzeltme için `npm version patch --no-git-tag-version` ile sürümü artırabilir, README görsel adreslerindeki sürümü güncelleyip yeni arşivi test edebilirsin. Arşivleri Git'e ekleme. Düzenli yayımlarda [GitHub Actions üzerinden Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) değerlendirilebilir.
