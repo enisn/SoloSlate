@@ -1,3 +1,4 @@
+import { AskAgent, Prompt } from './Prompts'
 import React, { useState, useRef, useEffect } from 'react'
 import {
   Plus,
@@ -20,7 +21,12 @@ export function NewCanvas() {
     return () => go('canvas', key)
   }
   return (
-    <Dialog title="New canvas" submit="Create canvas" save={save}>
+    <Dialog
+      title="New canvas"
+      submit="Create canvas"
+      save={save}
+      alternative={<Prompt alternative action="createCanvas" name={name} />}
+    >
       <label>
         Canvas name
         <input
@@ -254,6 +260,7 @@ export function Canvas({ canvas }) {
           <div className="filepath">{canvas.ref}</div>
         </div>
         <div className="row wrap">
+          <AskAgent action="canvas" file={canvas.ref} />
           <Obsidian file={canvas.ref} />
           <button onClick={() => add('file')}>
             <FileText /> Add file

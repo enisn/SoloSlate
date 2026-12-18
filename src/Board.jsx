@@ -1,5 +1,6 @@
+import { AskAgent, Prompt } from './Prompts'
 import React, { useState, useRef } from 'react'
-import { Plus, Settings2, ArrowUp, ArrowDown, Trash2, SquarePen, Link2 } from 'lucide-react'
+import { Plus, Settings2, ArrowUp, ArrowDown, Trash2, SquarePen, Link2, Copy } from 'lucide-react'
 import { useProject, go, href, request, Tag, Progress, Dialog, DocumentSelect, Obsidian } from './common'
 
 const newBoard = () => ({
@@ -28,6 +29,11 @@ export function BoardEditor({ board, source }) {
       title={board ? 'Board settings' : 'New board'}
       save={save}
       submit={board ? 'Save changes' : 'Create board'}
+      alternative={
+        !board && (
+          <Prompt alternative action="createBoard" name={data.name} columns={data.columns} file={source} />
+        )
+      }
     >
       <label>
         Board name
@@ -237,7 +243,7 @@ export function CardEditor({ board, ci = 0, index, source }) {
   )
 }
 export function Board({ board }) {
-  const { state, setModal, report, refresh } = useProject()
+  const { state, setModal, report, refresh, notify } = useProject()
   const drag = useRef(null)
   const [marker, mark] = useState('')
   if (!board)
@@ -277,6 +283,23 @@ export function Board({ board }) {
       onDrop: (e) => drop(e, column, index),
     }
   }
+  async function copyReference(card, column, doc) {
+    const heading = [board.data.name, column, doc?.title || card.title || 'Missing document'].join(' → ')
+    const text = [board.ref + ':' + card.line, heading, card.ref].filter(Boolean).join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      notify('Card reference copied')
+    } catch {
+      setModal(
+        <Dialog title="Copy reference">
+          <label>
+            Copy this text to your agent
+            <textarea readOnly data-focus rows={5} value={text} onFocus={(e) => e.target.select()} />
+          </label>
+        </Dialog>,
+      )
+    }
+  }
   function edit(ci, index) {
     setModal(<CardEditor board={board} ci={ci} index={index} />)
   }
@@ -288,6 +311,7 @@ export function Board({ board }) {
           <div className="filepath">{board.ref}</div>
         </div>
         <div className="row wrap">
+          <AskAgent action="board" file={board.ref} />
           <Obsidian file={board.ref} />
           <button onClick={() => setModal(<BoardEditor board={board} />)}>
             <Settings2 /> Board settings
@@ -324,6 +348,14 @@ export function Board({ board }) {
                     {card.checked && <span className="complete">✓ Done</span>}
                     <Tag kind={doc?.category || (card.ref ? 'Missing' : 'Card')} />
                     <span className="grow" />
+                    <button
+                      aria-label="Copy reference"
+                      className="icon"
+                      title="Copy reference"
+                      onClick={() => copyReference(card, name, doc)}
+                    >
+                      <Copy size={15} />
+                    </button>
                     <button aria-label="Edit card" className="icon" onClick={() => edit(ci, i)}>
                       <SquarePen size={15} />
                     </button>

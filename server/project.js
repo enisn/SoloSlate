@@ -6,6 +6,17 @@ import YAML from 'yaml'
 import { stateDir, read, save, slug, locate, digest, relative, check } from './files.js'
 import { discover, isDoc, summarize } from './discovery.js'
 
+function ideaTitle(body) {
+  check(typeof body === 'string' && body.trim(), 'Enter a note before saving.')
+  const first = body
+    .trim()
+    .split(/\r?\n/, 1)[0]
+    .replace(/^(?:#{1,6}|[-*+](?: \[[ xX]\])?|>)\s+/, '')
+    .trim()
+  const chars = Array.from(first)
+  return chars.length > 64 ? chars.slice(0, 63).join('').trimEnd() + '…' : first
+}
+
 const boardsDir = stateDir + '/Boards'
 const id = () => randomUUID().slice(0, 8)
 const validId = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,119}$/.test(value)
@@ -35,7 +46,7 @@ function parseNote(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
   check(match, 'Missing note header')
   const meta = YAML.parse(match[1], { maxAliasCount: 0 })
-  return validateNote({ ...meta, body: text.slice(match[0].length).trimEnd() })
+  return validateNote({ ...meta, body: text.slice(match[0].length).replace(/\r?\n$/, '') })
 }
 function validateNote(note) {
   check(note?.soloslate === true, 'Only SoloSlate inbox notes can be edited here')
@@ -47,7 +58,7 @@ function validateNote(note) {
 }
 function writeNote(note) {
   const { body, ...data } = validateNote(note)
-  return '---\n' + YAML.stringify(data, { lineWidth: 0 }) + '---\n' + body.trimEnd() + '\n'
+  return '---\n' + YAML.stringify(data, { lineWidth: 0 }) + '---\n' + body + '\n'
 }
 function loadManaged(root, dir, ext, parse, warnings) {
   const folder = path.dirname(locate(root, dir + '/_'))
@@ -158,6 +169,7 @@ export function project(directory) {
     )
   }
   function note(data, key, revision = null) {
+    if (!key && !data.title) data = { ...data, title: ideaTitle(data.body) }
     const text = writeNote({ ...data, soloslate: true })
     if (!key) {
       key =
@@ -185,12 +197,28 @@ export function project(directory) {
     return { key, rev: save(root, key, text, revision) }
   }
   function installSkill() {
-    const target = '.agents/skills/soloslate/SKILL.md'
-    const text = fs.readFileSync(new URL('../skills/soloslate/SKILL.md', import.meta.url), 'utf8')
-    const existing = read(root, target)
-    if (existing === null) save(root, target, text)
-    else check(existing === text, 'Existing skill differs. Kept ' + target + ' unchanged.', 409)
-    return { target }
+    const targets = [],
+      kept = []
+    for (const name of ['soloslate', 'soloslate-docs', 'soloslate-kanban', 'soloslate-canvas']) {
+      const target = '.agents/skills/' + name + '/SKILL.md'
+      const text = fs.readFileSync(new URL('../' + target, import.meta.url), 'utf8')
+      const existing = read(root, target)
+      if (existing === null) save(root, target, text)
+      else if (existing !== text) {
+        // Only migrate the untouched, previously shipped single-skill edition.
+        if (
+          name === 'soloslate' &&
+          digest(existing) === '041f794b2e361ae38c3faf54aadf1acee5be1ecbcb941ee32a3ffec5db68c024'
+        )
+          save(root, target, text, digest(existing))
+        else {
+          kept.push(target)
+          continue
+        }
+      }
+      targets.push(target)
+    }
+    return { targets, kept }
   }
   return { root, snapshot, board, init, note, canvas, installSkill }
 }

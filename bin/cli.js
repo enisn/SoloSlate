@@ -8,9 +8,10 @@ import { serve } from '../server/http.js'
 const help = `SoloSlate • run from the project directory
   soloslate [serve] [--port 4317] [--no-open]    Start local web app
   soloslate init [--skill]                       Seed a board from existing docs
-  soloslate skill                                Install project skill
+  soloslate skill                                Install four project skills
   soloslate scan [category]                      List documents grouped by kind
   soloslate boards                               List board files and columns
+  soloslate canvases                             List diagram paths and sizes
   soloslate pending                              List ideas awaiting review
   soloslate note "Title" ["Body"]                Capture an idea
   soloslate check                                Validate workspace files and links
@@ -57,8 +58,10 @@ async function main() {
   }
   if (cmd === 'init')
     console.log(p.init().existing ? 'Kept existing project board' : 'Created SoloSlate/Boards/project.md')
-  if (cmd === 'skill' || (cmd === 'init' && v.skill)) {
-    console.log('Skill ready at ' + p.installSkill().target)
+  if (cmd === 'skill' || cmd === 'skills' || (cmd === 'init' && v.skill)) {
+    const { targets, kept } = p.installSkill()
+    for (const file of targets) console.log('Ready ' + file)
+    for (const file of kept) console.warn('Kept existing custom skill ' + file)
     return
   }
   if (cmd === 'init') return
@@ -100,6 +103,8 @@ async function main() {
     rows = notes
       .filter((n) => ['pending', 'clarifying'].includes(n.data.status))
       .map((n) => ({ status: n.data.status, path: n.ref, title: n.data.title }))
+  else if (cmd === 'canvases')
+    rows = canvases.map((c) => ({ path: c.ref, nodes: c.data.nodes.length, edges: c.data.edges.length }))
   else if (cmd === 'boards')
     rows = boards.map((b) => ({
       path: b.ref,

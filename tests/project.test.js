@@ -78,7 +78,9 @@ test('Markdown preserves links, checked tasks and multiline content', () => {
     { title: 'fix', body: 'one\n\ntwo', checked: true },
   ]
   assert.deepEqual(
-    parseBoard(boardText({ name: 'A', columns: [{ name: 'Test', cards }] })).columns[0].cards,
+    parseBoard(boardText({ name: 'A', columns: [{ name: 'Test', cards }] })).columns[0].cards.map(
+      ({ line, ...card }) => card,
+    ),
     cards,
   )
   assert.throws(() => parseBoard('---\nkanban-plugin: board\n---\n## Todo\nunsupported content'))
@@ -188,5 +190,51 @@ test('localhost API only serves discovered documents and rejects foreign writes'
     assert.equal(app.snapshot().boards.length, 0)
   } finally {
     await server.close()
+  }
+})
+
+test('one-field notes preserve multiline text and handle duplicate names', (t) => {
+  const { app } = fixture(t)
+  const body = '\n# Harita fikri\n\nKış için bir taslak.\n'
+  const note = app.note({ body, status: 'pending' })
+  const copy = app.note({ body, status: 'pending' })
+  assert.notEqual(note.ref, copy.ref)
+  assert.equal(app.snapshot().notes[0].data.title, 'Harita fikri')
+  assert.equal(app.snapshot().notes[0].data.body, body)
+  assert.throws(() => app.note({ body: '   ', status: 'pending' }))
+})
+test('skill pack is local and preserves customized guides', (t) => {
+  const { app, write, root } = fixture(t)
+  const custom = '.agents/skills/soloslate-docs/SKILL.md'
+  write(custom, 'My guide')
+  const result = app.installSkill()
+  assert.deepEqual(result.kept, [custom])
+  assert.equal(result.targets.length, 3)
+  assert.equal(read(root, custom), 'My guide')
+  assert.equal(app.snapshot().docs.filter((d) => d.category === 'Skills').length, 4)
+})
+test('a native watcher error activates disk polling until shutdown', async (t) => {
+  const { liveUpdates } = await import('../server/live.js')
+  const { EventEmitter, once } = await import('node:events')
+  const emitter = new EventEmitter()
+  emitter.close = async () => {}
+  const changes = new EventEmitter()
+  const modes = []
+  t.mock.method(console, 'warn', () => {})
+  const stop = liveUpdates(
+    '/tmp',
+    () => ({}),
+    (mode) => {
+      modes.push(mode)
+      changes.emit('change')
+    },
+    { create: () => emitter, pollMs: 15 },
+  )
+  try {
+    emitter.emit('error', new Error('watcher unavailable'))
+    await once(changes, 'change', { signal: AbortSignal.timeout(1500) })
+    assert.deepEqual(modes, ['poll', 'poll'])
+  } finally {
+    await stop()
   }
 })

@@ -2,9 +2,8 @@ import fs from 'node:fs'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { watch } from 'chokidar'
-import { read, check, limit, stateDir } from './files.js'
-import { isDoc } from './discovery.js'
+import { read, check, limit, digest } from './files.js'
+import { liveUpdates } from './live.js'
 
 const dist = fileURLToPath(new URL('../dist/', import.meta.url))
 async function payload(req) {
@@ -27,40 +26,20 @@ async function payload(req) {
   }
 }
 export async function serve(project, port = 0) {
-  let state = project.snapshot(),
-    sequence = 0,
-    timer
+  let state = { ...project.snapshot(), sync: 'watch' },
+    sequence = 0
+  let fingerprint = digest(JSON.stringify(state))
   const clients = new Set()
-  function refresh() {
-    state = project.snapshot()
+  function refresh(sync = state.sync) {
+    const next = { ...project.snapshot(), sync }
+    const hash = digest(JSON.stringify(next))
+    state = next
+    if (fingerprint === hash) return
+    fingerprint = hash
     sequence++
     for (const res of clients) res.write('data: ' + sequence + '\n\n')
   }
-  const watcher = watch(project.root, {
-    ignoreInitial: true,
-    followSymlinks: false,
-    ignored: (file, stat) => {
-      const rel = path.relative(project.root, file).split(path.sep).join('/')
-      if (
-        !rel ||
-        rel === state.inbox ||
-        rel.startsWith(state.inbox + '/') ||
-        rel === stateDir ||
-        rel.startsWith(stateDir + '/')
-      )
-        return false
-      if (stat?.isFile() && !isDoc(rel) && !rel.endsWith('.gitignore')) return true
-      return state.excluded(rel, !!stat?.isDirectory())
-    },
-  })
-  const update = () => {
-    clearTimeout(timer)
-    timer = setTimeout(refresh, 140)
-  }
-  watcher
-    .on('all', update)
-    .on('ready', update)
-    .on('error', (error) => console.error('Watch error:', error.message))
+  const stopWatching = liveUpdates(project.root, () => state, refresh)
   const server = http.createServer(async (req, res) => {
     const json = (value, status = 200) => {
       res.writeHead(status, { 'Content-Type': 'application/json' })
@@ -144,9 +123,8 @@ export async function serve(project, port = 0) {
     }
   })
   async function close() {
-    clearTimeout(timer)
     for (const client of clients) client.end()
-    await watcher.close()
+    await stopWatching()
     server.close()
   }
   try {

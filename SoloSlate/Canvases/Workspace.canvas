@@ -21,7 +21,7 @@
     {
       "id": "skill",
       "type": "file",
-      "file": "skills/soloslate/SKILL.md",
+      "file": ".agents/skills/soloslate/SKILL.md",
       "x": 0,
       "y": 160,
       "width": 235,

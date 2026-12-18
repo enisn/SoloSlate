@@ -1,3 +1,4 @@
+import { Prompt, actions } from './Prompts'
 import React, { useState, useEffect, useRef } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -18,7 +19,9 @@ import {
   ArrowUpRight,
   WandSparkles,
   Check,
-  Copy,
+  Sun,
+  Moon,
+  Monitor,
 } from 'lucide-react'
 import { Context, Dialog, useProject, go, href, request, pending, kinds } from './common'
 import { Board, BoardEditor } from './Board'
@@ -28,47 +31,89 @@ import logo from './slate.svg'
 import '@fontsource-variable/inter/index.css'
 import './style.css'
 
+const themeKey = 'soloslate:theme'
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)')
+function savedTheme() {
+  try {
+    const value = localStorage.getItem(themeKey)
+    if (value === 'dark' || value === 'light') return value
+  } catch {
+    /* Private browsing can restrict storage. */
+  }
+  return 'system'
+}
+function applyTheme(theme) {
+  document.documentElement.dataset.theme =
+    theme === 'system' ? (systemDark.matches ? 'dark' : 'light') : theme
+}
+applyTheme(savedTheme())
+function ThemeToggle() {
+  const [theme, setTheme] = useState(savedTheme)
+  useEffect(() => {
+    const update = () => applyTheme(theme)
+    update()
+    systemDark.addEventListener('change', update)
+    return () => systemDark.removeEventListener('change', update)
+  }, [theme])
+  function choose(value) {
+    setTheme(value)
+    try {
+      localStorage.setItem(themeKey, value)
+    } catch {
+      /* The selection still works for this tab. */
+    }
+  }
+  const Icon = theme === 'system' ? Monitor : theme === 'dark' ? Moon : Sun
+  return (
+    <label className="appearance" title={'Theme · ' + theme}>
+      <Icon size={16} />
+      <select aria-label="Theme" value={theme} onChange={(e) => choose(e.target.value)}>
+        <option value="system">System</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+  )
+}
 function AgentHelp() {
-  const { state, refresh } = useProject()
-  const [copied, C] = useState(false)
+  const { refresh } = useProject()
+  const [action, setAction] = useState('setup')
   const [err, setError] = useState('')
-  const prompt =
-    'Use $soloslate to curate a board from my existing roadmap and plans, then review pending ideas in ' +
-    state.name +
-    '. Ask me about unclear items before planning. Link existing docs instead of duplicating them.'
   return (
     <Dialog title="Agent handoff">
       <p>
-        Give your coding agent the workflow for this project. Install the skill once in{' '}
-        <code>.agents/skills/soloslate/</code>.
+        Install the project, document, Kanban and Canvas skills in <code>.agents/skills/</code>.
       </p>
       <button
         type="button"
         onClick={async () => {
           try {
-            await request('skill', {})
+            const { kept = [] } = await request('skill', {})
             await refresh()
-            setError('Skill ready for this project.')
+            setError(
+              kept.length
+                ? 'Kept locally edited skills unchanged. ' + kept.join(', ')
+                : 'All four skills are ready.',
+            )
           } catch (e) {
             setError(e.message)
           }
         }}
       >
-        Install project skill
+        Install project skills
       </button>
       {err && <p role="status">{err}</p>}
-      <p>In a new agent session, ask for the work you want. SoloSlate never runs the agent.</p>
-      <div className="quote">{prompt}</div>
-      <button
-        type="button"
-        onClick={async () => {
-          await navigator.clipboard.writeText(prompt)
-          C(true)
-        }}
-      >
-        {copied ? <Check /> : <Copy />}
-        {copied ? 'Copied' : 'Copy prompt'}
-      </button>
+      <label>
+        What would you like to do?
+        <select value={action} onChange={(e) => setAction(e.target.value)}>
+          {Object.entries(actions).map(([id, label]) => (
+            <option key={id} value={id}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Prompt key={action} action={action} />
     </Dialog>
   )
 }
@@ -222,7 +267,10 @@ function App() {
         return
       }
       if (e.target.closest('input,textarea,select')) return
-      if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) setModal(<NoteEditor />)
+      if (e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        e.preventDefault()
+        setModal(<NoteEditor />)
+      }
       if (e.key === '/') {
         e.preventDefault()
         search.current.focus()
@@ -292,8 +340,9 @@ function App() {
             </label>
             <span className={'live ' + (online ? '' : 'offline')} role="status">
               <i />
-              {online ? 'Live' : 'Reconnecting'}
+              {online ? (state.sync === 'poll' ? 'Polling' : 'Live') : 'Reconnecting'}
             </span>
+            <ThemeToggle />
             <button
               className="primary quick"
               aria-label="Quick note"

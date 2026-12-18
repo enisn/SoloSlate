@@ -7,7 +7,7 @@ title: SoloSlate development
 
 - [ ] [[ROADMAP.md]]
 - [ ] [[README.md]]
-- [ ] [[skills/soloslate/SKILL.md]]
+- [ ] [[.agents/skills/soloslate/SKILL.md]]
 
 ## Next
 

@@ -8,7 +8,10 @@ export function parseBoard(text) {
   lines.shift()
   check(meta?.['kanban-plugin'] === 'board', 'Missing kanban-plugin property')
   const columns = []
+  // Only the lines on disk are authoritative. Recompute locations after every save.
+  let lineNumber = text.split('\n').length - lines.length
   for (const line of lines) {
+    lineNumber++
     if (!line.trim() && !line.startsWith('    ')) continue
     if (line.startsWith('## ')) {
       columns.push({ name: line.slice(3), cards: [] })
@@ -30,7 +33,7 @@ export function parseBoard(text) {
         ? { ref: decodeURIComponent(link[1]) }
         : { title: match[2].replace(/^\\(?=\[|\\)/, '') }
     if (match[1] !== ' ') card.checked = true
-    cards.push(card)
+    cards.push({ ...card, line: lineNumber })
   }
   return { version: 1, name: meta.title, meta, columns }
 }

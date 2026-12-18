@@ -76,7 +76,7 @@ export function Obsidian({ file }) {
     </a>
   )
 }
-export function Dialog({ title, children, save, submit = 'Save', footer, wide = false }) {
+export function Dialog({ title, children, save, submit = 'Save', footer, alternative, wide = false }) {
   const { setModal, refresh } = useProject(),
     ref = useRef()
   const [error, setError] = useState(''),
@@ -146,6 +146,7 @@ export function Dialog({ title, children, save, submit = 'Save', footer, wide = 
             </button>
           )}
         </footer>
+        {alternative}
       </form>
     </dialog>
   )

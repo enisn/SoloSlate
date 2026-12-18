@@ -1,3 +1,4 @@
+import { AskAgent } from './Prompts'
 import React, { useEffect, useState } from 'react'
 import Markdown from 'react-markdown'
 import gfm from 'remark-gfm'
@@ -28,7 +29,7 @@ export function NoteEditor({ note, convert = false }) {
   async function save() {
     const data = {
       ...initial,
-      title: title.trim(),
+      title: note ? title.trim() : undefined,
       body,
       status,
       plan: status === 'planned' && plan ? plan : undefined,
@@ -45,24 +46,35 @@ export function NoteEditor({ note, convert = false }) {
       save={save}
       submit={note ? 'Save changes' : 'Save to inbox'}
     >
+      {note && (
+        <label>
+          Title
+          <input
+            data-focus
+            required
+            maxLength={240}
+            placeholder="What’s on your mind?"
+            value={title}
+            onChange={(e) => T(e.target.value)}
+          />
+        </label>
+      )}
       <label>
-        Title
-        <input
-          data-focus
-          required
-          maxLength={240}
-          placeholder="What’s on your mind?"
-          value={title}
-          onChange={(e) => T(e.target.value)}
-        />
-      </label>
-      <label>
-        Details
+        {note && 'Details'}
         <textarea
+          data-focus={!note ? true : undefined}
+          required={!note}
+          aria-label={note ? 'Details' : 'Note'}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              e.currentTarget.form.requestSubmit()
+            }
+          }}
           rows={6}
           value={body}
           onChange={(e) => B(e.target.value)}
-          placeholder="Add context, questions or a Markdown checklist…"
+          placeholder={note ? 'Add context, questions or a Markdown checklist…' : 'What’s on your mind?'}
         />
       </label>
       {note ? (
@@ -76,7 +88,9 @@ export function NoteEditor({ note, convert = false }) {
           </select>
         </label>
       ) : (
-        <small>Saved as Markdown in {state.inbox}/</small>
+        <small>
+          Save to {state.inbox}/ with <kbd>{/Mac/i.test(navigator.platform) ? '⌘' : 'Ctrl'} + Enter</kbd>
+        </small>
       )}
       {status === 'planned' && (
         <>
@@ -104,6 +118,7 @@ export function Inbox() {
           <h1>Inbox</h1>
           <p>Ideas and questions in {state.inbox}/</p>
         </div>
+        <AskAgent action="inbox" />
       </div>
       <div className="switch">
         {['Pending', 'Planned', 'Archived', 'All'].map((m) => (
@@ -138,7 +153,11 @@ export function Inbox() {
               <a className="title" href={href('doc', n.ref)}>
                 {n.data.title}
               </a>
-              <p>{n.data.body}</p>
+              <p>
+                {n.data.body.trimStart().split('\n')[0].trim() === n.data.title
+                  ? n.data.body.trimStart().split('\n').slice(1).join('\n')
+                  : n.data.body}
+              </p>
               <div className="row wrap">
                 <button className="plain" onClick={() => setModal(<CardEditor source={n.ref} />)}>
                   <Plus /> Add to board
@@ -340,6 +359,7 @@ export function Reader({ file }) {
           </button>
         )}
         <button onClick={() => R(!raw)}>{raw ? 'Preview' : 'Source'}</button>
+        <AskAgent action={note ? 'idea' : 'doc'} file={file} />
         <Obsidian file={file} />
         <button onClick={() => setModal(<CardEditor source={file} />)}>
           <Plus />
@@ -382,7 +402,9 @@ export function Reader({ file }) {
           />
         ) : (
           <>
-            {!/^#\s/.test(text) && <h1>{doc.title}</h1>}
+            {!/^#\s/.test(text) && !(note && text.trimStart().startsWith(doc.title.replace(/…$/, ''))) && (
+              <h1>{doc.title}</h1>
+            )}
             {note?.data.plan && <a href={href('doc', note.data.plan)}>Open linked plan</a>}
             <Markdown
               remarkPlugins={[gfm, wiki]}

@@ -42,7 +42,23 @@ try {
   const shot = async (name) => {
     if (shots) await page.screenshot({ path: path.join(shots, name + '.png') })
   }
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.emulateMedia({ colorScheme: 'light' })
   await page.goto(server.url)
+  const themed = (theme) =>
+    page.waitForFunction((expected) => document.documentElement.dataset.theme === expected, theme)
+  await themed('light')
+  assert.equal(await input('Theme').inputValue(), 'system')
+  await page.emulateMedia({ colorScheme: 'dark' })
+  await themed('dark')
+  await input('Theme').selectOption('light')
+  await themed('light')
+  await page.reload()
+  await themed('light')
+  assert.equal(await input('Theme').inputValue(), 'light')
+  await input('Theme').selectOption('system')
+  await themed('dark')
+  console.log('Browser: system theme, live OS change, explicit override, reload and reset passed')
   await page.getByText('Field notebook', { exact: true }).waitFor()
   await shot('library')
   await page.getByText('Field notebook', { exact: true }).click()
@@ -59,9 +75,29 @@ try {
   await input('Title').fill('Review priorities')
   await page.locator('dialog').getByRole('button', { name: 'Add card', exact: true }).click()
   await page.getByText('Review priorities', { exact: true }).waitFor()
+  const copied = async (card) => {
+    await card.getByRole('button', { name: 'Copy reference' }).click()
+    const ref = await page.evaluate(() => navigator.clipboard.readText())
+    const [location] = ref.split('\n')
+    const [file, line] = location.split(':')
+    assert.equal(file, 'SoloSlate/Boards/project.md')
+    return { ref, source: fs.readFileSync(path.join(root, file), 'utf8').split('\n')[Number(line) - 1] }
+  }
+  const plain = await copied(page.locator('.card').filter({ hasText: 'Review priorities' }))
+  assert.equal(plain.source, '- [ ] Review priorities')
+  assert.match(plain.ref, /Plans → Review priorities/)
+  const linked = await copied(page.locator('.card').filter({ hasText: 'Search across' }))
+  assert.equal(linked.source, '- [ ] [[Docs/Plans/Search.md]]')
+  assert(linked.ref.endsWith('Docs/Plans/Search.md'))
   await shot('board')
   await click('New board')
   await input('Board name').fill('Research')
+  await click('Copy prompt')
+  assert.match(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    /soloslate-kanban.*Research.*Backlog/,
+  )
+  assert.equal(app.snapshot().boards.length, 1)
   await click('Create board')
   await page.locator('h1').getByText('Research').waitFor()
   await click('New card in Backlog')
@@ -78,10 +114,17 @@ try {
   console.log(
     'Browser: discovery, links, sanitized HTML, boards, drag, keyboard alternative, live edits passed',
   )
-  await click('Quick note')
-  await input('Title').fill('Kış fikri')
-  await input('Details').fill('Review the ice conditions')
-  await click('Save to inbox')
+  await page.keyboard.press('n')
+  await input('Note').waitFor()
+  assert.equal(await page.locator('dialog input').count(), 0)
+  assert(await input('Note').evaluate((el) => el === document.activeElement))
+  await input('Note').fill('Kış fikri')
+  await input('Note').press('Enter')
+  await page.keyboard.insertText('Review the ice conditions')
+  await shot('capture')
+  await input('Note').press('Control+Enter')
+  await page.locator('dialog').waitFor({ state: 'hidden' })
+  assert.equal(app.snapshot().notes[0].data.body, 'Kış fikri\nReview the ice conditions')
   await page.locator('a[href="#inbox"]').click()
   await click('Plan idea')
   await click('Save changes')
@@ -89,7 +132,13 @@ try {
   assert.equal(app.snapshot().notes[0].data.status, 'planned')
   assert.equal(app.snapshot().docs.filter((d) => d.title === 'Kış fikri').length, 1)
   await click('New canvas')
+  await shot('canvas-prompt')
+  await click('Copy prompt')
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /soloslate-canvas.*\[topic\]/)
+  assert.equal(app.snapshot().canvases.length, 0)
   await input('Canvas name').fill('Field map')
+  await click('Copy prompt')
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /soloslate-canvas.*Field map/)
   await page.locator('dialog').getByRole('button', { name: 'Create canvas' }).click()
   await click('Add text')
   await input('Text').fill('New idea')
@@ -110,13 +159,70 @@ try {
   await page.reload()
   await button('Remove connection').waitFor()
   await shot('diagram')
+  await click('Agent prompt')
+  await click('Copy prompt')
+  assert(
+    (await page.evaluate(() => navigator.clipboard.readText())).includes(
+      'SoloSlate/Canvases/Field map.canvas',
+    ),
+  )
+  await page.keyboard.press('Escape')
+  // Simulate an agent saving via temporary files and a rename, without a browser reload or API mutation.
+  const replace = (file, text) => {
+    write(file + '.tmp', text)
+    fs.renameSync(path.join(root, file + '.tmp'), path.join(root, file))
+  }
+  const canvas = app.snapshot().canvases[0]
+  const original = canvas.data.nodes[0]
+  original.text = 'Edited by agent'
+  original.x += 20
+  canvas.data.edges = []
+  replace(canvas.ref, JSON.stringify(canvas.data))
+  await page.getByText('Edited by agent').waitFor()
+  assert.equal(await node.evaluate((n) => n.style.left), original.x + 'px')
+  assert.equal(await button('Remove connection').count(), 0)
+  const active = app.snapshot().boards.find((b) => b.key === 'project')
+  await page.getByText('Project board', { exact: true }).click()
+  const originalBoard = fs.readFileSync(path.join(root, active.ref), 'utf8')
+  replace(active.ref, originalBoard.replace('Review priorities', 'Updated by agent'))
+  await page.getByText('Updated by agent', { exact: true }).waitFor()
+  const note = app.snapshot().notes[0]
+  await page.locator('a[href="#inbox"]').click()
+  write(
+    note.ref,
+    fs.readFileSync(path.join(root, note.ref), 'utf8').replace('status: planned', 'status: pending'),
+  )
+  await page.getByText('Kış fikri', { exact: true }).waitFor()
+  await click('Edit idea')
+  await input('Details').fill('My unsaved draft')
+  write(
+    note.ref,
+    fs
+      .readFileSync(path.join(root, note.ref), 'utf8')
+      .replace('Review the ice conditions', 'New external details'),
+  )
+  await page.locator('.idea').getByText('New external details').waitFor()
+  await click('Save changes')
+  await page.getByRole('alert').waitFor()
+  assert.equal(await input('Details').inputValue(), 'My unsaved draft')
+  await click('Cancel')
+  await page.locator('nav a[href="#docs"]').click()
+  write('.ai/plans/draft.md', '# Agent draft')
+  await page.getByText('Agent draft', { exact: true }).click()
+  replace('.ai/plans/draft.md', '# Agent draft\n\nLive document body')
+  await page.getByText('Live document body').waitFor()
+  fs.unlinkSync(path.join(root, '.ai/plans/draft.md'))
+  await page.getByText('Document missing or excluded').waitFor()
+  console.log(
+    'Browser: both card references, single-field capture, live canvas, board, inbox, conflict preservation, create, update and delete passed',
+  )
   await page.setViewportSize({ width: 390, height: 844 })
   await click('Toggle navigation')
-  await page.locator('a[href="#docs"]').click()
+  await page.locator('nav a[href="#docs"]').click()
   await page.locator('.docrow').first().waitFor()
   await shot('narrow')
   assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
-  assert.equal(app.snapshot().canvases[0].data.edges.length, 1)
+  assert.equal(app.snapshot().canvases[0].data.edges.length, 0)
   assert.deepEqual(errors, [])
   console.log('Browser: in-place planning, canvas drag, linking, persistence and mobile layout passed')
 } finally {
