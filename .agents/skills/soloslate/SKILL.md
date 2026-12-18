@@ -5,7 +5,7 @@ description: Set up SoloSlate in the current project, organize existing planning
 
 # SoloSlate
 
-Work from the requested project root. Use `soloslate` or `node /path/to/SoloSlate/bin/cli.js` from a built checkout. If setup is requested and the CLI is absent, locate the user's checkout and run `npm ci` there. Do not install an unrelated package by name. A running server is optional. Changes to project files appear in an open browser automatically.
+Work from the requested project root. Use `soloslate` or `node /path/to/SoloSlate/bin/cli.js` from a built checkout. For a source checkout, run `npm ci` followed by `npm run build` in that checkout. If the project uses the published package through npx, prefix the commands in these guides with `npx` (for example `npx soloslate boards`). A running server is optional. Changes to project files appear in an open browser automatically.
 
 For initial setup, inspect `soloslate boards`, `soloslate canvases` and `soloslate scan Roadmaps`. Run `soloslate init --skill` if requested. This seeds a small board when missing and installs the four project-local skills. Review the seed against the actual roadmap. Preserve user edits and never assume completion from filenames or age.
 

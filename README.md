@@ -1,33 +1,54 @@
 # SoloSlate
 
-Explore a repository's plans, arrange files on Markdown boards, sketch connections on an Obsidian canvas and leave ideas for your next coding session. Everything lives in the selected project. The local app has no account, analytics, database or model integration.
+Open a project folder as a local workspace for documents, Kanban boards, quick notes and diagrams. Pin an existing plan to a board, edit it in your editor and watch the card update. The plan stays in its original file.
 
-## Start from a checkout
+## Quick start
 
-Use Node.js 22.13+ and npm. Run these once from the private checkout. The prepare script builds the UI.
-
-```sh
-gh repo clone enisn/SoloSlate
-cd SoloSlate
-npm ci
-node bin/cli.js
-```
-
-To expose the executable on Linux or macOS without installing an npm package globally, create a link in a directory on your PATH.
+Run this in the root of a project with **Node.js 22.13+** and npm.
 
 ```sh
-mkdir -p "$HOME/.local/bin"
-ln -s "$PWD/bin/cli.js" "$HOME/.local/bin/soloslate"
+npx soloslate
 ```
 
-In any other project, run `soloslate`. Or call `node /path/to/SoloSlate/bin/cli.js --root /path/to/project`. The server opens a browser at the printed loopback URL, normally `http://127.0.0.1:4317`. Use Ctrl+C to stop. There are no writes on startup.
+SoloSlate opens a browser at the printed loopback URL, normally `http://127.0.0.1:4317`. Press **Ctrl+C** in the terminal to stop it. Browsing leaves your project untouched. There is no account, database, telemetry or model API to configure.
+
+![SoloSlate's development board with a roadmap, linked files and tasks in four columns](https://cdn.jsdelivr.net/npm/soloslate@0.1.0/docs/screenshots/board.png)
+
+## Work with the files you have
+
+- **Find a plan.** Press **Ctrl+K** to search titles and paths. SoloSlate discovers Markdown, text, HTML and Canvas files, including plans in `.planning/`, `.ai/`, `.agents/` and `docs/`.
+- **Organize a board.** Select **Build from docs** or create an empty board. Pin a file to several boards and drag cards between columns. Removing a card leaves the source intact.
+- **Capture an idea.** Press **N**, type a note and press **Ctrl+Enter** or **Cmd+Enter**. The first nonempty line supplies the title. Use **Plan idea** in the inbox to expand the same note or link an existing plan.
+- **Map the work.** Create a canvas, add files and text, drag nodes by their headers and connect two nodes with the link button. Pan by dragging the background. Use your vault root as the project directory to open the same diagram in Obsidian.
+
+![A JSON Canvas linking the README, roadmap and agent skill to an inbox review](https://cdn.jsdelivr.net/npm/soloslate@0.1.0/docs/screenshots/canvas.png)
+
+## Work alongside a coding agent
+
+Run the following command in the project to create a starter board and install four project-local skills. To install just the skills, run `npx soloslate skill` or choose **Agent handoff → Install project skills** in the browser.
+
+```sh
+npx soloslate init --skill
+```
+
+In a new session with a compatible agent, try this prompt.
+
+> Use $soloslate to organize the current roadmap and active plans on a board. Review pending ideas with me and ask about missing constraints. Reuse existing plans where possible. Stop before implementing anything.
+
+Use **Agent prompt** to copy instructions with the current file path. **Copy reference** on a card copies the board path, line number, column, title and optional source path. If a card moves, use the other fields to find it. SoloSlate copies text to your clipboard. You choose where to paste it.
+
+The four skills cover setup and inbox review, document discovery, Kanban and JSON Canvas. They use ordinary project files and can work while the app is closed. When SoloSlate is open, it watches for edits from your editor or agent. The **Polling** indicator means it checks every 2.5 seconds after a native watch error.
+
+## CLI
+
+Use `npx` before any command below or install once with `npm install -g soloslate`. Add `--root /path/to/project` to work in a different directory.
 
 | Command | Effect |
 | --- | --- |
 | `soloslate --no-open --port 0` | Pick an available local port and print the URL |
 | `soloslate scan Plans` | List plan titles and paths without reading bodies into a chat |
 | `soloslate init` | Seed a small board from existing documents, preserving an existing project board |
-| `soloslate init --skill` | Also install the [agent skills](.agents/skills/soloslate/SKILL.md) inside this project |
+| `soloslate init --skill` | Also install the agent skills inside this project |
 | `soloslate skill` | Install the four skills and preserve customized copies |
 | `soloslate boards` | Show the location and columns of each board |
 | `soloslate note "Investigate offline mode" "Ask which data must be available."` | Add one pending Markdown idea |
@@ -35,30 +56,12 @@ In any other project, run `soloslate`. Or call `node /path/to/SoloSlate/bin/cli.
 | `soloslate pending --json` | List pending and clarifying notes |
 | `soloslate check` | Report scan warnings, invalid files and broken project references |
 
-## First session
-
-1. Start in **Documents**. Use Ctrl+K or / to filter titles and paths. **Roadmaps** and **History** collect matching files. SoloSlate recognizes conventional sources including `.ai/`, `.agents/`, `.planning/`, `docs/superpowers/`, plans, specs, skills and README files. It respects Git ignore rules for ordinary content and skips symlinks, build caches, dependencies, Obsidian settings and files above 2 MiB.
-2. Select **Build from docs** to seed a board, or use the plus beside **Boards** for a blank board. Rename or reorder columns in **Board settings**. Use a document's plus button or **Link document** to pin the original. Drag cards or edit their column and position. You can open a file on any number of boards. Removing a card leaves the source untouched.
-3. Press **N**, write a thought and press **Ctrl+Enter** or **Cmd+Enter**. Enter inserts a newline. The first nonempty line supplies a short title that you can edit later. In **Inbox**, choose **Plan idea** to turn that same file into a plan. Choose a document from the selector instead to reference an existing plan. The pending queue remains available to agents even while the app is closed.
-4. Create a **Canvas**. Add text or a file, drag its header to reposition it, then use the link icon on two nodes to connect them. Drag the background to pan. Use the controls to zoom or fit. Edit coordinates and sizes numerically with the pencil. The × on an edge removes the connection.
-5. Open **Agent handoff** to install the four project skills. In a new session with a compatible agent, try the prompt below. The app watches file edits from the session. You run the agent separately.
-
-> Use $soloslate to organize the current roadmap and active plans on a board. Review pending ideas with me and ask about missing constraints. Reuse existing plans where possible. Stop before implementing anything.
-
-## Agent prompts and live changes
-
-**Agent handoff** offers prompts for setup, inbox review, document discovery, creating a board or diagram and opening a side preview. The same option is available when creating boards and canvases. Enter a name or replace `[topic]` after pasting. Use **Agent prompt** on an existing board, canvas, document or idea for a prompt with its exact project-relative path. **Copy reference** on cards copies a current board line, column and title, plus the optional source path. If a card moves, use the other fields to locate it. Only text is copied. No agent is invoked.
-
-The project ships [setup and inbox](.agents/skills/soloslate/SKILL.md), [documents](.agents/skills/soloslate-docs/SKILL.md), [Kanban](.agents/skills/soloslate-kanban/SKILL.md) and [Canvas](.agents/skills/soloslate-canvas/SKILL.md) skills. In a new agent session you can request a side-by-side preview. Availability depends on the agent's browser tools.
-
-Disk changes trigger a scoped rescan and a server-sent event. If native watching reports an error, **Polling** means the server is checking every 2.5 seconds. The theme defaults to **System**, follows OS changes and remembers an explicit **Light** or **Dark** selection in browser storage for this origin.
-
 ## What gets written
 
-- `SoloSlate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. See [the project board](SoloSlate/Boards/project.md).
+- `SoloSlate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.
 - `SoloSlate/Canvases/<name>.canvas` holds positions and edges in [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/). Existing canvases elsewhere in the selected directory open in place.
 - `Inbox/<title>.md` holds a note. SoloSlate also detects existing `inbox/`, `Docs/Inbox/` or `docs/inbox/`. It manages only notes with `soloslate: true`, a title, and a status of pending, clarifying, planned or archived. A plan path is optional. Unmarked notes remain ordinary documents.
-- `.agents/skills/soloslate*/SKILL.md` files ship in this repo. Other projects receive them only on explicit installation.
+- Files matching `.agents/skills/soloslate*/SKILL.md` contain the optional agent guides. SoloSlate preserves existing customized copies.
 
 Commit the files to share a layout. For personal use, add `/SoloSlate/` and selected new inbox files to `.git/info/exclude` or your project's ignore rules. Avoid ignoring an existing shared inbox. SoloSlate still reads its own workspace files and marked ideas even when ignored. Review content before sharing. No Git command runs automatically.
 
@@ -70,8 +73,8 @@ This first release focuses on text and file nodes. Custom Obsidian plugins, quer
 
 After an external edit, a stale save is rejected. Copy your draft before closing it, reopen the item and reconcile. The writer checks revisions and uses a same-directory temporary file. There is no cross-process lock or automatic merge. Malformed sources are reported as warnings. Fix the named file in your editor. Keep backups or use Git.
 
-## Development
+SoloSlate follows your system theme by default. Light and dark overrides are stored in the browser for the current origin. Discovery respects project `.gitignore` rules for ordinary content and skips symlinks, build caches, dependencies, Obsidian settings and files above 2 MiB.
 
-Run `npm test` for isolated filesystem and HTTP tests. Run `npm run build` after UI changes. Point `CHROMIUM_PATH` to a Chromium executable and run `npm run test:ui` for a disposable end-to-end workspace. Set `SCREENSHOTS` to a scratch directory for review images.
+## License
 
-See the [roadmap](ROADMAP.md) for later work.
+SoloSlate is available under the [MIT license](https://opensource.org/license/mit). The npm package includes `LICENSE` and the notices for bundled code, icons and fonts in `dist/THIRD-PARTY-NOTICES.md`.

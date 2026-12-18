@@ -1,48 +1,68 @@
 {
   "name": "soloslate",
   "version": "0.1.0",
-  "private": true,
+  "description": "A local workspace for project docs, Markdown Kanban boards, quick notes and Obsidian-compatible JSON Canvas diagrams.",
+  "license": "MIT",
+  "author": "Enis Necipoglu (https://github.com/enisn)",
+  "keywords": [
+    "markdown",
+    "kanban",
+    "json-canvas",
+    "obsidian",
+    "roadmap",
+    "project-management",
+    "notes",
+    "agent-skills",
+    "local-first",
+    "cli"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22.13"
   },
-  "scripts": {
-    "build": "vite build",
-    "prepare": "npm run build",
-    "start": "node bin/cli.js",
-    "test": "node --test tests/*.test.js",
-    "test:ui": "node tests/browser.js"
+  "bin": {
+    "soloslate": "bin/cli.js"
   },
   "files": [
-    "bin",
-    "server",
+    "bin/cli.js",
+    "server/*.js",
     "dist",
+    "docs/screenshots/board.png",
+    "docs/screenshots/canvas.png",
     ".agents/skills/soloslate/SKILL.md",
     ".agents/skills/soloslate-canvas/SKILL.md",
     ".agents/skills/soloslate-docs/SKILL.md",
     ".agents/skills/soloslate-kanban/SKILL.md",
     "README.md",
-    "ROADMAP.md"
+    "LICENSE"
   ],
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "build": "vite build",
+    "prepack": "npm run build --silent -- --logLevel error",
+    "start": "node bin/cli.js",
+    "test": "node --test tests/*.test.js",
+    "test:ui": "node tests/browser.js",
+    "test:package": "node tests/package.js"
+  },
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.2",
     "chokidar": "^6.0.1",
-    "dompurify": "^3.5.1",
     "ignore": "^7.0.18",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@fontsource-variable/inter": "^5.3.2",
+    "dompurify": "^3.5.1",
     "lucide-react": "^1.94.0",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
-    "yaml": "^2.9.1"
-  },
-  "devDependencies": {
-    "playwright-core": "^1.66.1",
-    "prettier": "^3.10.3",
     "vite": "^8.4.4"
-  },
-  "bin": {
-    "soloslate": "bin/cli.js"
-  },
-  "description": "A local project workspace for your docs, boards and ideas"
+  }
 }
