@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SoloSlate • A local workspace for project files</title>
+  <meta name="description" content="Turn the Markdown files in your repo into a live Kanban board. Capture ideas and connect plans on a canvas, all in your project folder.">
+  <meta name="theme-color" content="#0c0d13">
+  <link rel="canonical" href="https://enisn.github.io/SoloSlate/">
+  <link rel="alternate" hreflang="en" href="https://enisn.github.io/SoloSlate/">
+  <link rel="alternate" hreflang="tr" href="https://enisn.github.io/SoloSlate/tr/">
+  <meta property="og:title" content="SoloSlate • A local workspace for project files">
+  <meta property="og:description" content="Turn the Markdown files in your repo into a live Kanban board. Capture ideas and connect plans on a canvas, all in your project folder.">
+  <meta property="og:image" content="https://enisn.github.io/SoloSlate/board.png">
+  <meta property="og:image:alt" content="Trailbook board with the Offline trail maps plan in progress and two of its four checklist items done.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="./slate.svg">
+  <link rel="preload" href="./latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./main.js" defer></script>
+</head>
+<body id="top">
+<a class="skip" href="#tutorial">Skip to tutorial</a>
+<header class="wrap">
+  <a class="brand" href="#top"><img alt="" src="./slate.svg" width="35" height="35">SoloSlate</a>
+  <nav>
+    <a href="#tutorial">Tutorial</a>
+    <a href="#faq">FAQ</a>
+    <a href="https://www.npmjs.com/package/soloslate">View on npm<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a>
+    <a class="language" lang="tr" hreflang="tr" href="./tr/"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-languages" aria-hidden="true"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>Türkçe</a>
+  </nav>
+</header>
+<main>
+  <div class="hero wrap">
+    <h1>Your project, <em>mapped out.</em></h1>
+    <p>Turn the Markdown files in your repo into a live Kanban board. Capture ideas and connect plans on a canvas, all in your project folder.</p>
+    <div class="actions">
+      <div class="command">
+        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-chevron-right" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg><code>npx soloslate</code>
+        <button hidden title="Copy command" aria-label="Copy command" data-success="Copied" data-failure="Text selected. Copy it with Ctrl+C or ⌘C."><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-check" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg></button>
+      </div>
+      <a class="action" href="#tutorial">Follow the tutorial<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-down" aria-hidden="true"><path d="M12 5v14"></path><path d="m19 12-7 7-7-7"></path></svg></a>
+    </div>
+    <div class="hint"><span>Start in your project directory · Requires Node.js 22.13+</span><span role="status"></span></div>
+  </div>
+  <div class="preview wrap">
+    <div class="choices" role="group" aria-label="Explore the workspace">
+      <a href="./board.png" data-alt="Trailbook board with the Offline trail maps plan in progress and two of its four checklist items done."><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-kanban" aria-hidden="true"><path d="M5 3v14"></path><path d="M12 3v8"></path><path d="M19 3v18"></path></svg>Kanban</a><a href="./documents.png" data-alt="Ten project files in Documents, with the Roadmaps collection and Build from docs in the sidebar."><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-text" aria-hidden="true"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"></path><path d="M14 2v5a1 1 0 0 0 1 1h5"></path><path d="M10 9H8"></path><path d="M16 13H8"></path><path d="M16 17H8"></path></svg>Documents</a><a href="./inbox.png" data-alt="Three ideas in the Inbox, each with a copy icon, Add to board and Plan idea."><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-inbox" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11"></path></svg>Inbox</a><a href="./canvas.png" data-alt="A saved route branches into a map and journal. The paths meet at Export a hike."><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-workflow" aria-hidden="true"><rect width="8" height="8" x="3" y="3" rx="2"></rect><path d="M7 11v4a2 2 0 0 0 2 2h4"></path><rect width="8" height="8" x="13" y="13" rx="2"></rect></svg>Canvas</a>
+    </div>
+    <a class="shot" href="./board.png">
+    <img src="./board.png" alt="Trailbook board with the Offline trail maps plan in progress and two of its four checklist items done." width="1460" height="750" fetchpriority="high">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+  </div>
+  <section id="tutorial" class="wrap">
+    <div class="intro">
+      <div class="label"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-route" aria-hidden="true"><path d="M9 5h8.5a1 1 0 0 1 0 7h-11a1 1 0 0 0 0 7H15"></path><circle cx="18" cy="19" r="3"></circle><circle cx="6" cy="5" r="3"></circle></svg>Hands-on tutorial</div>
+      <h2>Build a plan for offline maps.</h2>
+      <p>Trailbook is a sample hiking app. Start with ten project documents and turn a hiker’s idea into a plan for offline maps. Unzip the starter and open the Trailbook folder in your terminal.</p>
+      <div class="actions">
+        <a class="action" href="./trailbook.zip" download><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Download starter</a>
+        <a class="action secondary" href="./trailbook-complete.zip" download><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-download" aria-hidden="true"><path d="M12 15V3"></path><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><path d="m7 10 5 5 5-5"></path></svg>Finished example</a>
+      </div>
+    </div>
+    
+    <article id="documents">
+      <div>
+        <span class="label">Step 01</span>
+        <h3>Find the existing roadmap</h3>
+        <p>Run <code>npx soloslate</code> in <code>Trailbook/</code>. Open the local URL printed in the terminal if your browser stays closed. Select <strong>Roadmaps</strong> to read <code>.planning/ROADMAP.md</code>.</p>
+        
+        <p>Press <kbd>Ctrl</kbd> + <kbd>K</kbd> or <kbd>⌘</kbd> + <kbd>K</kbd> and search for <strong>Offline</strong> by title or path.</p>
+      </div>
+      <a class="shot" href="./documents.png">
+    <img src="./documents.png" alt="Ten project files in Documents, with the Roadmaps collection and Build from docs in the sidebar." width="1460" height="750" loading="lazy">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+    </article>
+    <article id="board">
+      <div>
+        <span class="label">Step 02</span>
+        <h3>Build a board from the files</h3>
+        <p>Choose <strong>Build from docs</strong> in the sidebar. Under <strong>Documents</strong>, open <strong>Offline trail maps</strong> and choose <strong>Add to board</strong> if the starter board skipped it. Drag its card to <strong>In progress</strong>.</p>
+        
+        <p>Check off “Save tiles locally” in <code>docs/Plans/Offline.md</code> in your editor. Save the file and watch the card go from 2/4 to 3/4.</p><p>Try <strong>Edit card</strong>. In <strong>Labels</strong>, enter <code>#priority/high #size/m</code>. Separate labels with spaces or commas. The # is optional. Save and click a label to filter the board. Click it again to clear the filter.</p>
+      </div>
+      <a class="shot" href="./board.png">
+    <img src="./board.png" alt="Trailbook board with the Offline trail maps plan in progress and two of its four checklist items done." width="1460" height="750" loading="lazy">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+    </article>
+    <article id="capture">
+      <div>
+        <span class="label">Step 03</span>
+        <h3>Catch an idea mid-task</h3>
+        <p>Press <kbd>N</kbd> and type these two lines in <strong>Quick note</strong>. The first line gives the file its name.</p>
+        <pre lang="en">Warn before a map expires
+Let me refresh a saved map while I still have Wi-Fi.</pre>
+        <p>Save with <kbd>Ctrl</kbd> + <kbd>Enter</kbd> or <kbd>⌘</kbd> + <kbd>Enter</kbd>. Find your new Markdown file in <strong>Inbox</strong>.</p>
+      </div>
+      <a class="shot" href="./capture.png">
+    <img src="./capture.png" alt="The Quick note dialog with a title and details typed in a single field over the project board." width="1460" height="750" loading="lazy">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+    </article>
+    <article id="reference">
+      <div>
+        <span class="label">Step 04</span>
+        <h3>Bring one note into a chat</h3>
+        <p>Open the new note and choose <strong>Copy reference</strong>. Paste the path into a sentence in your existing agent conversation.</p>
+        <blockquote>Before we update the offline plan, what should we clarify about Inbox/Warn before a map expires.md?</blockquote>
+        <p>Prefer a complete prompt? Choose <strong>Agent prompt</strong> and then <strong>Copy prompt</strong>. You decide where to paste it. SoloSlate never starts an agent.</p>
+      </div>
+      <a class="shot" href="./reference.png">
+    <img src="./reference.png" alt="The open map expiry note with Copy reference and Agent prompt next to each other." width="1460" height="750" loading="lazy">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+    </article>
+    <article id="inbox">
+      <div>
+        <span class="label">Step 05</span>
+        <h3>Connect the idea to a plan</h3>
+        <p>In <strong>Inbox</strong>, choose <strong>Plan idea</strong>. Select <code>docs/Plans/Offline.md</code> and choose <strong>Save changes</strong>. The note now points to the plan. Look under <strong>Planned</strong> to find it again.</p>
+        
+        <p>If there is no suitable plan, leave the link empty and add steps to the note itself. Its file stays in place.</p>
+      </div>
+      <a class="shot" href="./inbox.png">
+    <img src="./inbox.png" alt="Three ideas in the Inbox, each with a copy icon, Add to board and Plan idea." width="1460" height="750" loading="lazy">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+    </article>
+    <article id="canvas">
+      <div>
+        <span class="label">Step 06</span>
+        <h3>Draw the offline flow</h3>
+        <p>Choose <strong>Create canvas</strong>, name it <strong>On the trail</strong> and use <strong>Add file</strong> to place <strong>Saved routes</strong> and <strong>Offline trail maps</strong>. Select the link icon on each node in order to connect them.</p>
+        
+        <p>Drag the nodes by their headers. Use <strong>Add text</strong> to ask “Can we still follow the route in airplane mode?” Open the finished example to see the full diagram.</p>
+      </div>
+      <a class="shot" href="./canvas.png">
+    <img src="./canvas.png" alt="A saved route branches into a map and journal. The paths meet at Export a hike." width="1460" height="750" loading="lazy">
+    <span class="expand"><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-maximize-2" aria-hidden="true"><path d="M15 3h6v6"></path><path d="m21 3-7 7"></path><path d="m3 21 7-7"></path><path d="M9 21H3v-6"></path></svg><span class="sr">Open full screenshot</span></span></a>
+    </article>
+  </section>
+  <section id="faq" class="wrap">
+    <div><span class="label">FAQ</span><h2>Working with your own repo</h2></div>
+    <div><details><summary>What changes on disk?<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></summary><p>Browsing leaves your files untouched. A board lives in <code>SoloSlate/Boards/</code> as a Markdown file with columns and links. Diagrams use JSON Canvas in <code>SoloSlate/Canvases/</code>. Notes go in <code>Inbox/</code> or an existing supported inbox. Commit the files you want to share, or ignore your own new files locally.</p></details><details><summary>How do I install the agent skills?<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></summary><p>Run <code>npx soloslate skill</code> in your project to install four guides in <code>.agents/skills/</code>. Use <code>npx soloslate init --skill</code> to also seed a board. In a compatible agent session, try “Use $soloslate to review pending ideas with me. Ask about scope before editing a plan.”</p></details><details><summary>Can I use Obsidian too?<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></summary><p>Open your project root as the vault. Both tools can read the same Markdown and JSON Canvas files. Obsidian may hide dot-folders. SoloSlate supports simple wiki links, file and text nodes, and connections. Plugin-specific rendering can differ.</p></details><details><summary>Why is a document missing?<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></summary><p>Check that you started in the right directory. Search uses titles and paths. Check .gitignore, symlinks and the 2 MiB file limit. Run <code>npx soloslate check</code> to review warnings and broken references.</p></details><details><summary>Where does the server run?<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-plus" aria-hidden="true"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg></summary><p>SoloSlate listens on your computer at the printed loopback address. File edits from your editor or agent update the browser automatically. Press Ctrl+C in the terminal to stop the server. If someone edited the same file, keep your draft, reopen the item and reconcile the changes.</p></details></div>
+  </section>
+</main>
+<footer class="wrap">
+  <a class="brand" href="#top"><img alt="" src="./slate.svg" width="35" height="35">SoloSlate</a>
+  <a href="./licenses.txt">MIT · Licenses</a>
+  <a href="https://www.npmjs.com/package/soloslate">View on npm<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up-right" aria-hidden="true"><path d="M7 7h10v10"></path><path d="M7 17 17 7"></path></svg></a>
+  <a class="language" lang="tr" hreflang="tr" href="./tr/"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-languages" aria-hidden="true"><path d="m5 8 6 6"></path><path d="m4 14 6-6 2-3"></path><path d="M2 5h12"></path><path d="M7 2h1"></path><path d="m22 22-5-10-5 10"></path><path d="M14 18h6"></path></svg>Türkçe</a>
+  <a href="#top">Back to top<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-up" aria-hidden="true"><path d="m5 12 7-7 7 7"></path><path d="M12 19V5"></path></svg></a>
+</footer>
+</body>
+</html>
