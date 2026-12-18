@@ -182,6 +182,12 @@ nav {
 .nav svg {
   color: #747b90;
 }
+.nav:focus-visible {
+  outline-offset: -2px;
+}
+.nav:hover :is(svg, small) {
+  color: inherit;
+}
 .nav span,
 .docrow strong,
 .filepath,
@@ -1127,6 +1133,14 @@ pre {
   }
   & :is(.nav svg, .nav small, .sectionlabel, .labels, kbd, .ref, .node header) {
     color: var(--muted);
+  }
+  & :is(.nav, .agent):not(.selected):hover {
+    background: var(--badge);
+    color: var(--ink);
+    border-color: transparent;
+  }
+  & .nav:hover :is(svg, small) {
+    color: inherit;
   }
   & :is(.selected, .selected:hover, .selected small, .selected svg, .icon[aria-pressed='true']) {
     background: #312d51;

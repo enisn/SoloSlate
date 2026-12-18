@@ -47,10 +47,42 @@ try {
   await page.goto(server.url)
   const themed = (theme) =>
     page.waitForFunction((expected) => document.documentElement.dataset.theme === expected, theme)
+  async function verifyNavigation(dark) {
+    const active = page.locator('nav a.selected')
+    const target = page.locator('nav a[href="#docs/Roadmaps"]')
+    const color = (locator) => locator.evaluate((el) => getComputedStyle(el).backgroundColor)
+    const selectedColor = await color(active)
+    await active.hover()
+    assert.equal(await color(active), selectedColor)
+    await page.keyboard.press('Tab')
+    await active.focus()
+    await target.hover()
+    assert.notEqual(await color(target), selectedColor)
+    const info = await target.evaluate((el) => {
+      const luminance = (value) => {
+        const rgb = value
+          .match(/\d+/g)
+          .slice(0, 3)
+          .map((v) => Number(v) / 255)
+          .map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+        return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]
+      }
+      const bg = luminance(getComputedStyle(el).backgroundColor)
+      const fg = luminance(getComputedStyle(el).color)
+      return { dark: bg < fg, ratio: (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05) }
+    })
+    assert.equal(info.dark, dark)
+    assert(info.ratio >= 4.5)
+    assert(await active.evaluate((el) => getComputedStyle(el).outlineStyle === 'solid'))
+    console.log('Navigation hover and focus', dark ? 'dark' : 'light', info.ratio.toFixed(1))
+    await shot(dark ? 'dark-hover' : 'light-hover')
+  }
   await themed('light')
+  await verifyNavigation(false)
   assert.equal(await input('Theme').inputValue(), 'system')
   await page.emulateMedia({ colorScheme: 'dark' })
   await themed('dark')
+  await verifyNavigation(true)
   await input('Theme').selectOption('light')
   await themed('light')
   await page.reload()
