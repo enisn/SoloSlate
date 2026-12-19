@@ -11,6 +11,9 @@ export const actions = {
   preview: 'Open a side preview',
 }
 
+const reviewTitle =
+  'On first review, improve only titles marked `titleSource: auto` and remove that marker. Keep filenames unchanged.'
+
 // Only project-relative references and explicitly entered names go on the clipboard.
 export function buildPrompt(action, { name = '', file = '', columns = [] } = {}) {
   const quote = (value) => JSON.stringify(value)
@@ -55,10 +58,16 @@ export function buildPrompt(action, { name = '', file = '', columns = [] } = {})
       return (
         'Use $soloslate to review my idea in ' +
         target +
-        '. Find related plans and ask me the open questions. After we agree, turn the note into a plan or link an existing one. Stop before implementation.'
+        '. ' +
+        reviewTitle +
+        ' Find related plans and ask me the open questions. After we agree, turn the note into a plan or link an existing one. Stop before implementation.'
       )
     case 'inbox':
-      return 'Use $soloslate to review pending ideas in this project. Discuss unclear items with me, reuse existing plans and wait for my agreement before editing.'
+      return (
+        'Use $soloslate to review pending ideas in this project. ' +
+        reviewTitle +
+        ' Discuss unclear items with me, reuse existing plans and wait for my agreement before any other edits.'
+      )
     case 'discover':
       return 'Use $soloslate-docs to locate [document or topic] in the current project. Check how it appears in SoloSlate and explain missing or excluded files. Keep the original files in place.'
     case 'preview':

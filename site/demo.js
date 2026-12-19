@@ -146,7 +146,7 @@ try {
   await shot('canvas')
   const offline = 'docs/Plans/Offline.md'
   write(offline, files[offline].replace('[ ] Save tiles locally', '[x] Save tiles locally'))
-  const idea = app.snapshot().notes.find((n) => n.ref === '.soloslate/Inbox/Warn before a map expires.md')
+  const idea = app.snapshot().notes.find((n) => n.data.title === 'Warn before a map expires')
   app.note({ ...idea.data, status: 'planned', plan: offline }, idea.key, idea.rev)
   if (app.snapshot().warnings.length) throw Error('Invalid example workspace')
   archive('trailbook-complete')

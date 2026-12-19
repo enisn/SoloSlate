@@ -1,6 +1,6 @@
 {
   "name": "soloslate",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "A local workspace for project docs, Markdown Kanban boards, quick notes and Obsidian-compatible JSON Canvas diagrams.",
   "license": "MIT",
   "author": "Enis Necipoglu (https://github.com/enisn)",

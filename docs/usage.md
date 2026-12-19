@@ -79,8 +79,10 @@ The CLI prints a static HTML preview to stdout with `--preview`. Add `--json` fo
 
 - `.soloslate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.
 - `.soloslate/Canvases/<name>.canvas` holds positions and edges in [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/). Existing canvases elsewhere in the selected directory open in place.
-- `.soloslate/Inbox/<title>.md` holds a note. It manages only notes with `soloslate: true`, a title, and a status of pending, clarifying, planned or archived. A plan path is optional. Unmarked notes remain ordinary documents.
+- New notes use the local date and eight random hex characters, e.g. `.soloslate/Inbox/2026-12-19-a3f8c21e.md`. Existing filenames stay unchanged. SoloSlate manages only notes with `soloslate: true`, a title, and a status of pending, clarifying, planned or archived. A plan path is optional. Unmarked notes remain ordinary documents.
 - Files matching `.agents/skills/soloslate*/SKILL.md` contain the optional agent guides. SoloSlate preserves existing customized copies.
+
+**Quick note** uses the first line as a temporary title and adds `titleSource: auto`. On first review, the SoloSlate skill asks your agent to refine that title and remove the marker. Editing the title in SoloSlate also removes the marker. If you edit a title directly in Markdown, remove the marker yourself. Titles supplied to `soloslate note` and older titles without the marker are preserved.
 
 Reuse existing plans and roadmaps in place. Keep workspace-specific plans in `.soloslate/Plans/` and a workspace roadmap in `.soloslate/Roadmap.md`.
 

@@ -51,7 +51,7 @@ export const english = {
     [
       'capture',
       'Catch an idea mid-task',
-      'Press <kbd>N</kbd> and type these two lines in <strong>Quick note</strong>. The first line gives the file its name.',
+      'Press <kbd>N</kbd> and type these two lines in <strong>Quick note</strong>. The first line becomes the initial title. The filename uses the date and a random ID.',
       'Save with <kbd>Ctrl</kbd> + <kbd>Enter</kbd> or <kbd>⌘</kbd> + <kbd>Enter</kbd>. Find your new Markdown file in <strong>Inbox</strong>.',
     ],
     [
@@ -74,7 +74,7 @@ export const english = {
     ],
   ],
   example:
-    'Before we update the offline plan, what should we clarify about .soloslate/Inbox/Warn before a map expires.md?',
+    'Before we update the offline plan, what should we clarify about .soloslate/Inbox/2026-12-19-a3f8c21e.md?',
   faq: 'Working with your own repo',
   answers: [
     [
@@ -154,7 +154,7 @@ export const turkish = {
     [
       'capture',
       'Aklına gelen fikri kaydet',
-      '<kbd>N</kbd> tuşuna bas ve <strong>Quick note</strong> alanına şu iki satırı yaz. İlk satır dosyanın adını belirler.',
+      '<kbd>N</kbd> tuşuna bas ve <strong>Quick note</strong> alanına şu iki satırı yaz. İlk satır geçici başlık olur. Dosya adı tarih ve rastgele bir kimlikten oluşur.',
       '<kbd>Ctrl</kbd> + <kbd>Enter</kbd> veya <kbd>⌘</kbd> + <kbd>Enter</kbd> ile kaydet. Markdown dosyanı <strong>Inbox</strong> içinde bulabilirsin.',
     ],
     [
@@ -177,7 +177,7 @@ export const turkish = {
     ],
   ],
   example:
-    'Çevrimdışı harita planını güncellemeden önce .soloslate/Inbox/Warn before a map expires.md hakkında neleri netleştirelim?',
+    'Çevrimdışı harita planını güncellemeden önce .soloslate/Inbox/2026-12-19-a3f8c21e.md hakkında neleri netleştirelim?',
   faq: 'Kendi projende kullanırken',
   answers: [
     [

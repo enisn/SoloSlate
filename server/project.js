@@ -20,6 +20,11 @@ function ideaTitle(body) {
 
 const boardsDir = stateDir + '/Boards'
 const id = () => randomUUID().slice(0, 8)
+function noteKey() {
+  const now = new Date()
+  const date = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  return date + '-' + id()
+}
 const validId = (value) => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,119}$/.test(value)
 const title = (value) => typeof value === 'string' && value.trim() && value.length <= 240
 const list = (v) => Array.isArray(v) && v.length > 0
@@ -89,6 +94,7 @@ const previousSkills = {
   soloslate: [
     '041f794b2e361ae38c3faf54aadf1acee5be1ecbcb941ee32a3ffec5db68c024',
     'c9bada7906591a71614a91fec61c1f3400de123aa65e0073907c46aac4ce544b',
+    '1dd93111a4ef597642ce12532f6731eda243867dbcf26d92b7630bfcf06c5ed3',
   ],
   'soloslate-kanban': [
     '74752cbba454fefa777acb0a4367e16bee8f9660de30e584c27eeb6d267892c7',
@@ -195,20 +201,27 @@ export function project(directory) {
     )
   }
   function note(data, key, revision = null) {
-    if (!key && !data.title) data = { ...data, title: ideaTitle(data.body) }
-    const text = writeNote({ ...data, soloslate: true })
-    if (!key) {
-      key =
-        Array.from(data.title.trim().replace(/[\\/:*?"<>|#^[\]\x00-\x1f]/g, '-'))
-          .slice(0, 50)
-          .join('')
-          .replace(/^\.+/, '')
-          .replace(/[. ]+$/, '') || 'Idea'
-      if (read(root, notePath(key)) !== null) key += '-' + id()
+    const fields = { ...data, soloslate: true }
+    if (revision === null) {
+      check(!key, 'Missing note revision', 409)
+      if (!fields.title) {
+        fields.title = ideaTitle(fields.body)
+        fields.titleSource = 'auto'
+      } else if (fields.titleSource === 'auto') delete fields.titleSource
+      do {
+        key = noteKey()
+      } while (read(root, notePath(key)) !== null)
+    } else {
+      const previous = parseNote(read(root, notePath(key)) ?? '')
+      if (
+        fields.titleSource === 'auto' &&
+        (previous.titleSource !== 'auto' || fields.title !== previous.title)
+      ) {
+        delete fields.titleSource
+      }
     }
     const file = notePath(key)
-    if (revision !== null) parseNote(read(root, file) ?? '')
-    return { key, ref: file, rev: save(root, file, text, revision) }
+    return { key, ref: file, rev: save(root, file, writeNote(fields), revision) }
   }
   function canvas(data, key, revision = null) {
     if (!key) {

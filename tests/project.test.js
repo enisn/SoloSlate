@@ -169,8 +169,10 @@ test('unmanaged inbox notes remain untouched and promotion is in place', (t) => 
   const { app, root, write, cli } = fixture(t)
   write('Inbox/Other note.md', '# Other')
   write('plan.md', '# Existing')
-  cli('note', 'Kış mevsimi', 'Details')
+  const ref = cli('note', 'Kış mevsimi', 'Details').trim()
   const n = app.snapshot().notes[0]
+  assert.equal(n.ref, ref)
+  assert.equal(n.data.titleSource, undefined)
   assert.match(cli('pending'), /Kış mevsimi/)
   const result = app.note({ ...n.data, status: 'planned', plan: 'plan.md' }, n.key, n.rev)
   assert.equal(result.ref, n.ref)
@@ -252,15 +254,44 @@ test('localhost API only serves discovered documents and rejects foreign writes'
   }
 })
 
-test('one-field notes preserve multiline text and handle duplicate names', (t) => {
+test('quick notes use the local date and random IDs even for identical text', (t) => {
   const { app } = fixture(t)
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 2, 4, 0, 5) })
   const body = '\n# Harita fikri\n\nKış için bir taslak.\n'
   const note = app.note({ body, status: 'pending' })
   const copy = app.note({ body, status: 'pending' })
+  assert.match(note.ref, /^\.soloslate\/Inbox\/2026-03-04-[a-f0-9]{8}\.md$/)
+  assert.match(copy.ref, /^\.soloslate\/Inbox\/2026-03-04-[a-f0-9]{8}\.md$/)
   assert.notEqual(note.ref, copy.ref)
   assert.equal(app.snapshot().notes[0].data.title, 'Harita fikri')
+  assert.equal(app.snapshot().notes[0].data.titleSource, 'auto')
   assert.equal(app.snapshot().notes[0].data.body, body)
   assert.throws(() => app.note({ body: '   ', status: 'pending' }))
+})
+test('editing a generated title clears its marker and keeps the original path', (t) => {
+  const { app } = fixture(t)
+  const { ref } = app.note({ body: 'Harita fikri', status: 'pending', extra: 42 })
+  const first = app.snapshot().notes[0]
+  app.note({ ...first.data, status: 'clarifying', body: 'New details' }, first.key, first.rev)
+  const edited = app.snapshot().notes[0]
+  assert.equal(edited.data.titleSource, 'auto')
+  app.note({ ...edited.data, title: 'Offline maps' }, edited.key, edited.rev)
+  const final = app.snapshot().notes[0]
+  assert.equal(final.ref, ref)
+  assert.equal(final.data.title, 'Offline maps')
+  assert.equal(final.data.titleSource, undefined)
+  assert.equal(final.data.body, 'New details')
+  assert.equal(final.data.extra, 42)
+})
+test('capture leaves older title-based notes unmarked and byte-identical', (t) => {
+  const { app, write, root } = fixture(t)
+  const ref = '.soloslate/Inbox/Kış fikri.md'
+  const text = '---\nsoloslate: true\ntitle: Kış fikri\nstatus: pending\n---\nKış fikri\n'
+  write(ref, text)
+  app.note({ body: 'Kış fikri', status: 'pending' })
+  const old = app.snapshot().notes.find((n) => n.ref === ref)
+  assert.equal(old.data.titleSource, undefined)
+  assert.equal(read(root, ref), text)
 })
 test('skill pack is local and preserves customized guides', (t) => {
   const { app, write, root } = fixture(t)
