@@ -78,7 +78,7 @@ Exit check — validate a clean install on Linux, macOS and Windows, upgrade an 
 - [x] Stamp both formats with capture time, UTC offset and time zone. Use timestamped default filenames.
 - [x] Test each type and format in temporary workspaces, check offline behavior and print output, then verify the packed CLI in a clean installation before publishing.
 
-### V2 • Choose what to share
+### V2 • Choose what to share (0.4.0)
 
 - [x] Add a preview of selected cards and documents. Offer the current board filter, an option to omit details and explicit opt-in for each linked document. Flag missing or excluded references before export.
 - [x] Embed approved linked documents with offline navigation and a PDF appendix. Test that excluded content is absent from the file, including hidden markup and metadata.
