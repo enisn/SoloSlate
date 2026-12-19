@@ -11,7 +11,7 @@ import {
   X,
   Waypoints,
 } from 'lucide-react'
-import { useProject, Dialog, DocumentSelect, request, go, href, Obsidian } from './common'
+import { useProject, Dialog, DocumentSelect, request, go, href, Obsidian, ExportSnapshot } from './common'
 const uid = () => crypto.randomUUID().replaceAll('-', '').slice(0, 16)
 const persist = (canvas, data) => request('canvases', { key: canvas.key, rev: canvas.rev, data })
 export function NewCanvas() {
@@ -262,6 +262,7 @@ export function Canvas({ canvas }) {
         <div className="row wrap">
           <AskAgent action="canvas" file={canvas.ref} />
           <Obsidian file={canvas.ref} />
+          <ExportSnapshot type="canvas" itemKey={canvas.key} file={canvas.ref} />
           <button onClick={() => add('file')}>
             <FileText /> Add file
           </button>

@@ -708,6 +708,9 @@ progress {
 .drop {
   box-shadow: 0 -3px var(--accent) !important;
 }
+.snapshot-file {
+  overflow-wrap: anywhere;
+}
 dialog {
   width: min(480px, 96vw);
   max-height: 92dvh;

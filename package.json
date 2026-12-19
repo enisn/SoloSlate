@@ -1,6 +1,6 @@
 {
   "name": "soloslate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "A local workspace for project docs, Markdown Kanban boards, quick notes and Obsidian-compatible JSON Canvas diagrams.",
   "license": "MIT",
   "author": "Enis Necipoglu (https://github.com/enisn)",
@@ -54,13 +54,15 @@
   "dependencies": {
     "chokidar": "^6.0.1",
     "ignore": "^7.0.18",
+    "marked": "^18.4.2",
+    "playwright-core": "^1.66.1",
+    "sanitize-html": "^2.19.0",
     "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@fontsource-variable/inter": "^5.3.2",
     "dompurify": "^3.5.1",
     "lucide-react": "^1.94.0",
-    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",

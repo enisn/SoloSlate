@@ -19,6 +19,26 @@ Use `npx` before any command below or install once with `npm install -g soloslat
 | `soloslate pending --json` | List pending and clarifying notes |
 | `soloslate check` | Report scan warnings, invalid files and broken project references |
 
+## Export a read-only snapshot
+
+On a board, document or canvas, choose **Export snapshot** and select a format. The web app downloads a file. The CLI works without a running server and prints the output path.
+
+```sh
+soloslate export board project
+soloslate export board SoloSlate/Boards/project.md --format pdf
+soloslate export doc docs/Plans/Offline.md -o offline.html
+soloslate export canvas SoloSlate/Canvases/Routes.canvas -o routes.pdf
+```
+
+Use the exact project-relative paths from `boards`, `scan` or `canvases`. Boards also accept the filename stem and canvases accept a unique stem. The default is HTML. With `-o` or `--output`, the extension determines the format and must agree with an explicit `--format`. The CLI refuses to overwrite files. Output paths are relative to the invoking directory even with `--root`. Choose a destination outside the project to keep exported HTML out of document discovery.
+
+Both formats show the capture time in the exporting machine's time zone with its UTC offset. Default filenames include the local date, time and offset, such as `project_2026-12-19_14-32-08+0300.html`. HTML also carries the UTC instant in its metadata. The snapshot has no editing or synchronization controls. Anyone with a copy can still modify the file using other software.
+
+- The export uses the complete saved item. Check card details and canvas text before forwarding. Linked documents contribute titles or filenames only.
+- Standalone HTML supports offline board search, filters and details, plus canvas zoom, pan and a numbered list of nodes and connections.
+- Markdown, plain text and sanitized HTML documents include local PNG, JPEG, GIF and WebP images up to 2 MiB each and 16 MiB total. Remote, ignored or inaccessible images use fallback text. Only in-document anchors remain active.
+- PDF uses a local headless browser on the machine running SoloSlate. If Chrome, Edge or Chromium cannot be found, set `CHROMIUM_PATH` before starting SoloSlate or running the export command. You can also open the HTML file in a browser and print to PDF. Board printouts list every column with details expanded.
+
 ## What gets written
 
 - `SoloSlate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.

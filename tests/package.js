@@ -84,6 +84,8 @@ try {
     assert.equal(fs.readFileSync(path.join(cwd, file), 'utf8'), read(file))
   }
   assert.match(cli('check'), /1 boards/)
+  const snapshot = cli('export', 'board', 'project').trim()
+  assert.match(fs.readFileSync(snapshot, 'utf8'), /Read-only board snapshot/)
 
   const load = (name) => import(pathToFileURL(path.join(installed, 'server', name + '.js')))
   const { serve } = await load('http')

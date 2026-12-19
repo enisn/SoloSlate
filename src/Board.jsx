@@ -11,6 +11,7 @@ import {
   Progress,
   Dialog,
   DocumentSelect,
+  ExportSnapshot,
   Obsidian,
   CopyReference,
 } from './common'
@@ -412,6 +413,7 @@ export function Board({ board }) {
           )}
           <AskAgent action="board" file={board.ref} />
           <Obsidian file={board.ref} />
+          <ExportSnapshot type="board" itemKey={board.key} file={board.ref} />
           <button onClick={() => setModal(<BoardEditor board={board} />)}>
             <Settings2 /> Board settings
           </button>

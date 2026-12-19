@@ -67,6 +67,21 @@ export async function serve(project, port = 0) {
         route = url.pathname
       if (req.method === 'POST') {
         const { data, key, rev } = await payload(req)
+        if (route === '/api/export') {
+          const { exportSnapshot } = await import('./snapshot.js')
+          const { filename, contentType, bytes } = await exportSnapshot(
+            project,
+            data?.type,
+            key,
+            data?.format,
+          )
+          res.writeHead(200, {
+            'Content-Type': contentType,
+            'Content-Disposition': 'attachment; filename="' + filename + '"',
+            'Content-Length': bytes.length,
+          })
+          return res.end(bytes)
+        }
         let result
         if (route === '/api/boards') result = project.board(data, key, rev)
         else if (route === '/api/canvases') result = project.canvas(data, key, rev)

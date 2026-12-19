@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
 import { project } from '../server/project.js'
 import { check } from '../server/files.js'
 import { serve } from '../server/http.js'
@@ -15,16 +17,21 @@ const help = `SoloSlate • run from the project directory
   soloslate pending                              List ideas awaiting review
   soloslate note "Title" ["Body"]                Capture an idea
   soloslate check                                Validate workspace files and links
+  soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf] [-o file]
+    Defaults to timestamped HTML in the current directory. Never overwrites.
+    PDF requires Chrome, Edge or Chromium (CHROMIUM_PATH).
   Add --root <directory> to target another project. Use --json for lists.`
 
 async function main() {
   const {
     values: v,
-    positionals: [cmd = 'serve', arg, body],
+    positionals: [cmd = 'serve', arg, body, ...extra],
   } = parseArgs({
     allowPositionals: true,
     options: {
       root: { type: 'string' },
+      format: { type: 'string' },
+      output: { type: 'string', short: 'o' },
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
       skill: { type: 'boolean' },
@@ -34,6 +41,20 @@ async function main() {
   })
   if (v.help || cmd === 'help') return console.log(help)
   const p = project(v.root || process.cwd())
+  if (cmd === 'export') {
+    check(
+      body && !extra.length,
+      'Usage: soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf] [-o file]',
+    )
+    const { exportSnapshot } = await import('../server/snapshot.js')
+    const suffix = v.output && path.extname(v.output).slice(1).toLowerCase()
+    const format = v.format ?? suffix ?? 'html'
+    check(v.output === undefined || suffix === format, 'Output extension must match the format')
+    const { filename, bytes } = await exportSnapshot(p, arg, body, format)
+    const output = path.resolve(v.output ?? filename)
+    fs.writeFileSync(output, bytes, { flag: 'wx', mode: 0o600 })
+    return console.log(v.json ? JSON.stringify({ output, format }) : output)
+  }
   if (cmd === 'serve') {
     const port = Number(v.port ?? 4317)
     check(Number.isInteger(port) && port >= 0 && port < 65536, 'Invalid port')

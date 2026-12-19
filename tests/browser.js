@@ -1,4 +1,5 @@
 import { chromium } from 'playwright-core'
+import { pathToFileURL } from 'node:url'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -39,6 +40,28 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const input = (name) => page.getByLabel(name, { exact: true })
   const click = (name) => button(name).first().click()
+  async function downloadSnapshot(format, inspect) {
+    await click('Export snapshot')
+    await input('Format').selectOption(format)
+    const pending = page.waitForEvent('download', { timeout: 30000 })
+    await click('Download')
+    const file = await pending
+    assert.equal(path.extname(file.suggestedFilename()), '.' + format)
+    await page.locator('dialog').waitFor({ state: 'hidden' })
+    if (format === 'pdf') {
+      const pdf = fs.readFileSync(await file.path())
+      assert.equal(pdf.subarray(0, 5).toString(), '%PDF-')
+      return
+    }
+    const copy = await browser.newPage({ offline: true })
+    copy.setDefaultTimeout(4500)
+    copy.on('pageerror', (e) => errors.push(e))
+    const output = (await file.path()) + '.html'
+    await file.saveAs(output)
+    await copy.goto(pathToFileURL(output).href)
+    await inspect(copy)
+    await copy.close()
+  }
   const shot = async (name) => {
     if (shots) await page.screenshot({ path: path.join(shots, name + '.png') })
   }
@@ -96,6 +119,7 @@ try {
   await page.getByText('Field notebook', { exact: true }).click()
   await page.getByText('Read plan').click()
   await page.locator('article h1').getByText('Search across field notes').waitFor()
+  await downloadSnapshot('pdf')
   await page.goto(server.url + '/#doc/preview.html')
   await page.getByText('Preview rendered').waitFor()
   assert.equal(await page.evaluate(() => window.bad), undefined)
@@ -144,6 +168,12 @@ try {
   assert.equal((await copied(linkedCard)).source, '- [ ] [[Docs/Plans/Search.md]] #priority/high')
   await plainCard.getByText('#bug', { exact: true }).click()
   assert.equal(await page.locator('.card').count(), 1)
+  await downloadSnapshot('html', async (copy) => {
+    await copy.getByLabel('Search cards').fill('Review priorities')
+    assert.equal(await copy.locator('.ticket:visible').count(), 1)
+    await copy.getByLabel('Search cards').fill('')
+    assert((await copy.locator('.ticket:visible').count()) > 2)
+  })
   await input('Filter by label').selectOption('priority/high')
   assert.equal(await page.locator('.card').count(), 2)
   await plainCard.dragTo(page.locator('.lane').nth(2))
@@ -155,6 +185,19 @@ try {
   assert((await page.locator('.card').count()) > 2)
   await shot('labels')
   await page.setViewportSize({ width: 390, height: 844 })
+  await click('Export snapshot')
+  assert(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
+  await page.keyboard.press('Escape')
+  await button('Export snapshot').and(page.locator(':focus')).waitFor()
+  await page.route(
+    '**/api/export',
+    (route) => route.fulfill({ status: 404, json: { error: 'Board missing' } }),
+    { times: 1 },
+  )
+  await click('Export snapshot')
+  await click('Download')
+  await page.getByRole('alert').filter({ hasText: 'Board missing' }).waitFor()
+  await click('Cancel')
   await editCard(plainCard)
   assert(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
   await shot('labels-narrow')
@@ -281,6 +324,11 @@ try {
   await page.reload()
   await button('Remove connection').waitFor()
   await shot('diagram')
+  await downloadSnapshot('html', async (copy) => {
+    await copy.locator('.map-list').getByText(/New idea/).waitFor()
+    await copy.getByRole('button', { name: /fit/i }).click()
+  })
+  console.log('Browser: snapshot downloads, offline board and canvas, mobile cancellation and errors passed')
   await click('Agent prompt')
   await click('Copy prompt')
   assert(

@@ -14,6 +14,7 @@ import {
   Dialog,
   DocumentSelect,
   CopyReference,
+  ExportSnapshot,
   Obsidian,
   pending,
   kinds,
@@ -366,6 +367,7 @@ export function Reader({ file }) {
         {note && <CopyReference text={note.ref} />}
         <AskAgent action={note ? 'idea' : 'doc'} file={file} />
         <Obsidian file={file} />
+        <ExportSnapshot type="doc" itemKey={file} file={file} />
         <button onClick={() => setModal(<CardEditor source={file} />)}>
           <Plus />
           Add to board

@@ -14,7 +14,7 @@ npx soloslate
 
 SoloSlate opens in your browser. If it stays closed, follow the local URL in the terminal. Press **Ctrl+C** there to stop the server.
 
-![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.2.0/docs/screenshots/board.png)
+![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.3.0/docs/screenshots/board.png)
 
 ## Try it with Trailbook
 
@@ -23,7 +23,19 @@ SoloSlate opens in your browser. If it stays closed, follow the local URL in the
 3. Press **N**, type “Warn before a map expires” and save with **Ctrl+Enter** or **⌘+Enter**. Choose **Plan idea** in the inbox to link it to `docs/Plans/Offline.md`.
 4. Choose **Create canvas**. Use **Add file** for **Saved routes** and **Offline trail maps**, then click the link icon on each node to connect them.
 
-![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.2.0/docs/screenshots/canvas.png)
+![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.3.0/docs/screenshots/canvas.png)
+
+## Share a snapshot
+
+Open a board, document or canvas, choose **Export snapshot**, select **HTML** or **PDF** and download the file. The recipient can open it offline without SoloSlate. The header shows the capture time, UTC offset and time zone.
+
+```sh
+npx soloslate export board project
+npx soloslate export doc README.md --format pdf
+npx soloslate export canvas SoloSlate/Canvases/Trailbook.canvas -o map.html
+```
+
+HTML keeps board search, label filters, card details and canvas navigation. PDF creation uses a local Chrome, Edge or Chromium browser. Set `CHROMIUM_PATH` to its executable if needed. Both formats include **all saved cards and details** regardless of active filters. Linked documents appear by title or filename. Their bodies stay in the workspace.
 
 ## Work with an agent
 

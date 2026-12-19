@@ -68,3 +68,20 @@ Exit check — connect a spec, a decision and two implementation phases without 
 Benchmark cold scans and watcher load on large monorepos. Consider a disposable index if measurements justify it. Add automated accessibility checks, cross-platform CI, schema migrations with backups, localized labels, conflict comparison and undo. Audit dependencies, package contents and user-facing docs before any public release. The repository owner controls publication.
 
 Exit check — validate a clean install on Linux, macOS and Windows, upgrade an older fixture without losing layout, and document measured startup and refresh latency.
+
+## Snapshot export
+
+### V1 • Share one saved item (0.3.0)
+
+- [x] Export one complete board, document or canvas from the web app or CLI. Use the saved version and leave source files alone. Exclude linked document bodies.
+- [x] Provide one offline, read-only HTML file with board search and labels, card details, rendered documents and canvas navigation. Provide PDF downloads using local Chromium with print layouts.
+- [x] Stamp both formats with capture time, UTC offset and time zone. Use timestamped default filenames.
+- [x] Test each type and format in temporary workspaces, check offline behavior and print output, then verify the packed CLI in a clean installation before publishing.
+
+### V2 • Choose what to share
+
+- [ ] Add a preview of selected cards and documents. Offer the current board filter, an option to omit details and explicit opt-in for each linked document. Flag missing or excluded references before export.
+- [ ] Embed approved linked documents with offline navigation and a PDF appendix. Test that excluded content is absent from the file, including hidden markup and metadata.
+- [ ] Add PNG for messaging with size checks and a readable timestamp. Expose the same selection options in the CLI and document them.
+
+Exit check — compare the preview with the exported content and verify that the recipient can inspect it offline without access to the project.

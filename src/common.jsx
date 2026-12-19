@@ -13,6 +13,7 @@ import {
   StickyNote,
   CircleCheck,
   Copy,
+  Download,
 } from 'lucide-react'
 export const Context = createContext(null)
 export const useProject = () => useContext(Context)
@@ -32,7 +33,7 @@ export const go = (...args) => {
   window.location.hash = href(...args)
 }
 export const pending = (n) => ['pending', 'clarifying'].includes(n.data.status)
-export async function request(path, body) {
+async function fetchApi(path, body) {
   const response = await fetch(
     '/api/' + path,
     body
@@ -43,9 +44,11 @@ export async function request(path, body) {
         }
       : {},
   )
-  const value = await response.json()
-  if (!response.ok) throw Error(value.error || 'Request failed')
-  return value
+  if (!response.ok) throw Error((await response.json()).error || 'Request failed')
+  return response
+}
+export async function request(path, body) {
+  return (await fetchApi(path, body)).json()
 }
 export function Tag({ kind }) {
   const Icon = kinds[kind] || FileText
@@ -101,6 +104,47 @@ export function CopyReference({ text, compact = false, message = 'Note reference
   )
 }
 
+export function ExportSnapshot(props) {
+  const { setModal } = useProject()
+  return (
+    <button type="button" aria-haspopup="dialog" onClick={() => setModal(<SnapshotDialog {...props} />)}>
+      <Download /> Export snapshot
+    </button>
+  )
+}
+
+function SnapshotDialog({ type, itemKey, file }) {
+  const { notify } = useProject()
+  const [format, setFormat] = useState('html')
+  async function download() {
+    const response = await fetchApi('export', { key: itemKey, data: { type, format } })
+    const link = document.createElement('a')
+    link.download =
+      response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i)?.[1] || 'snapshot.' + format
+    link.href = URL.createObjectURL(await response.blob())
+    link.click()
+    setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    return () => notify('Snapshot download started')
+  }
+  return (
+    <Dialog title="Export snapshot" save={download} submit="Download" download>
+      <div>
+        <strong className="snapshot-file">{file}</strong>
+        <p>Download a read-only copy with the capture time and time zone.</p>
+        {type === 'board' && <p>Includes all cards and details, even when filtered.</p>}
+        {type !== 'doc' && <small>Linked documents are excluded.</small>}
+      </div>
+      <label>
+        Format
+        <select aria-label="Format" data-focus value={format} onChange={(e) => setFormat(e.target.value)}>
+          <option value="html">HTML · Offline web page</option>
+          <option value="pdf">PDF · Print-friendly document</option>
+        </select>
+      </label>
+    </Dialog>
+  )
+}
+
 export function Obsidian({ file }) {
   const { state } = useProject()
   if (!/\.(md|canvas)$/i.test(file)) return null
@@ -114,7 +158,16 @@ export function Obsidian({ file }) {
     </a>
   )
 }
-export function Dialog({ title, children, save, submit = 'Save', footer, alternative, wide = false }) {
+export function Dialog({
+  title,
+  children,
+  save,
+  submit = 'Save',
+  footer,
+  alternative,
+  wide = false,
+  download = false,
+}) {
   const { setModal, refresh } = useProject(),
     ref = useRef()
   const [error, setError] = useState(''),
@@ -135,7 +188,7 @@ export function Dialog({ title, children, save, submit = 'Save', footer, alterna
     setBusy(true)
     try {
       const after = await save()
-      await refresh()
+      if (!download) await refresh()
       setModal(null)
       if (typeof after === 'function') after()
     } catch (e) {
@@ -180,7 +233,7 @@ export function Dialog({ title, children, save, submit = 'Save', footer, alterna
           </button>
           {save && (
             <button className="primary" disabled={busy}>
-              {busy ? 'Saving…' : submit}
+              {busy ? (download ? 'Exporting…' : 'Saving…') : submit}
             </button>
           )}
         </footer>
