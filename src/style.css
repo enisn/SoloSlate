@@ -404,14 +404,14 @@ small {
 .doc-name {
   min-width: 0;
 }
-.docrow a {
+.doc-name > a {
   flex: 1;
   display: flex;
   align-items: center;
   min-width: 0;
   gap: 13px;
 }
-.docrow a > span:last-child {
+.doc-name > a > span:last-child {
   min-width: 0;
 }
 .docrow strong {
@@ -626,6 +626,21 @@ progress {
   cursor: grab;
   position: relative;
   margin-bottom: 10px;
+}
+.copy-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.copy-actions > button:first-child {
+  border-radius: 8px 0 0 8px;
+}
+.copy-actions > .app-toggle {
+  padding-inline: 9px;
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+}
+.copy-actions > button:focus-visible {
+  z-index: 1;
 }
 .reference-actions {
   padding: 6px;
@@ -1123,7 +1138,7 @@ pre {
   .docrow {
     grid-template-columns: minmax(0, 1fr) 28px;
   }
-  .docrow a {
+  .doc-name > a {
     gap: 8px;
   }
   .fileicon {

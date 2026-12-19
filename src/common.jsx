@@ -14,6 +14,7 @@ import {
   CircleCheck,
   Copy,
   Ellipsis,
+  ChevronDown,
   Download,
 } from 'lucide-react'
 export const Context = createContext(null)
@@ -69,7 +70,7 @@ export function Progress({ doc }) {
     </span>
   ) : null
 }
-export function CopyReference({ text, compact = false, message = 'Note reference copied' }) {
+function CopyReference({ text, compact = false, message = 'Note reference copied' }) {
   const { notify, setModal } = useProject()
   async function copy() {
     try {
@@ -106,7 +107,19 @@ export function CopyReference({ text, compact = false, message = 'Note reference
   )
 }
 
-export function ReferenceActions({ text, message }) {
+export function ReferenceActions({ text, message, compact = true }) {
+  const controls = (
+    <>
+      <CopyReference compact={compact} text={text} message={message} />
+      <OpenInApp text={text} compact={compact}>
+        {compact && <CopyReference text={text} message={message} />}
+      </OpenInApp>
+    </>
+  )
+  return compact ? controls : <div className="copy-actions">{controls}</div>
+}
+
+export function OpenInApp({ text, compact = false, children }) {
   const { state } = useProject()
   const id = React.useId()
   const prompt = encodeURIComponent(text)
@@ -117,15 +130,14 @@ export function ReferenceActions({ text, message }) {
   ]
   return (
     <>
-      <CopyReference compact text={text} message={message} />
       <button
         type="button"
-        className="icon"
+        className={compact ? 'icon' : 'app-toggle'}
         aria-label="Open in app"
         title="Open in app"
         popoverTarget={id}
       >
-        <Ellipsis size={15} />
+        {compact ? <Ellipsis size={15} /> : <ChevronDown size={16} />}
       </button>
       <div
         id={id}
@@ -140,7 +152,7 @@ export function ReferenceActions({ text, message }) {
             <ExternalLink size={16} /> Open in {name}
           </a>
         ))}
-        <CopyReference text={text} message={message} />
+        {children}
       </div>
     </>
   )

@@ -101,6 +101,6 @@ Priority and size are optional naming conventions. Use the terms your team alrea
 
 Use **Copy reference** to paste the path to an Inbox note into a conversation. A card reference includes the board path and line number, column, title and any linked file. Line numbers can change. Confirm the title and source before modifying a moved card.
 
-On a board card or Inbox item, choose **⋯** (Open in app) to open Codex, Claude or Antigravity with the card reference or note path in a draft. Codex also receives the local project folder path. Review the draft before sending it. If the app is unavailable or your browser blocks the link, use **Copy reference** instead.
+Choose **⋯** on a board card, Inbox item or Notes row to open the reference in Codex, Claude or Antigravity. In an open note, use the arrow beside **Copy reference**. The arrow beside **Copy prompt** opens the full prompt, including your current board or canvas settings. Codex also receives the local project folder path. Review the draft before sending it. If the app is unavailable or your browser blocks the link, use **Copy reference** instead.
 
 Use **Agent prompt** to copy a longer request including the relevant context. Run `npx soloslate skill` again to update an unmodified guide after upgrading the CLI. Review any customized guides separately.

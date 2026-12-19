@@ -13,7 +13,6 @@ import {
   Progress,
   Dialog,
   DocumentSelect,
-  CopyReference,
   ReferenceActions,
   ExportSnapshot,
   Obsidian,
@@ -236,7 +235,7 @@ export function Library({ kind = '', query }) {
                       <span className="filepath">{d.path}</span>
                     </span>
                   </a>
-                  {noteRefs.has(d.path) && <CopyReference compact text={d.path} />}
+                  {noteRefs.has(d.path) && <ReferenceActions text={d.path} />}
                 </div>
                 <Tag kind={d.category} />
                 <span className="modified">
@@ -365,7 +364,7 @@ export function Reader({ file }) {
           </button>
         )}
         <button onClick={() => R(!raw)}>{raw ? 'Preview' : 'Source'}</button>
-        {note && <CopyReference text={note.ref} />}
+        {note && <ReferenceActions compact={false} text={note.ref} />}
         <AskAgent action={note ? 'idea' : 'doc'} file={file} />
         <Obsidian file={file} />
         <ExportSnapshot type="doc" itemKey={file} file={file} />

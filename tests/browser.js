@@ -125,6 +125,12 @@ try {
   console.log('Browser: system theme, live OS change, explicit override, reload and reset passed')
   await page.getByText('Field notebook', { exact: true }).waitFor()
   await shot('library')
+  await click('Agent handoff')
+  await page.locator('dialog').getByRole('combobox').selectOption('discover')
+  await click('Copy prompt')
+  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /soloslate-docs/)
+  await verifyPromptActions()
+  await page.keyboard.press('Escape')
   await page.getByText('Field notebook', { exact: true }).click()
   await page.getByText('Read plan').click()
   await page.locator('article h1').getByText('Search across field notes').waitFor()
@@ -166,7 +172,8 @@ try {
   await shot('board')
   const plainCard = page.locator('.card').filter({ hasText: 'Review priorities' })
   const linkedCard = page.locator('.card').filter({ hasText: 'Search across' })
-  async function verifyReferenceActions(item, reference) {
+  async function verifyReferenceActions(item, reference, split = false) {
+    const viewport = page.viewportSize()
     const trigger = item.getByRole('button', { name: 'Open in app' })
     const actions = item.locator('.reference-actions')
     await trigger.press('Enter')
@@ -191,10 +198,16 @@ try {
     await trigger.click()
     const box = await actions.boundingBox()
     assert(box.x >= 0 && box.x + box.width <= 375 && box.y >= 0 && box.y + box.height <= 680)
-    await actions.getByText('Copy reference').click()
+    if (split) await page.keyboard.press('Escape')
+    else await actions.getByText('Copy reference').click()
     await actions.waitFor({ state: 'hidden' })
     assert.equal(await page.evaluate(() => navigator.clipboard.readText()), reference)
-    await page.setViewportSize({ width: 1360, height: 830 })
+    await page.setViewportSize(viewport)
+  }
+  async function verifyPromptActions() {
+    const prompt = await page.evaluate(() => navigator.clipboard.readText())
+    await verifyReferenceActions(page.locator('dialog .handoff'), prompt, true)
+    assert(await page.locator('dialog').isVisible())
   }
   await verifyReferenceActions(linkedCard, linked.ref)
   const editCard = (card) => card.getByRole('button', { name: 'Edit card' }).click()
@@ -285,6 +298,7 @@ try {
   await click('New board')
   await input('Board name').fill('Research')
   await click('Copy prompt')
+  await verifyPromptActions()
   assert.match(
     await page.evaluate(() => navigator.clipboard.readText()),
     /soloslate-kanban.*Research.*Backlog/,
@@ -334,12 +348,15 @@ try {
   await shot('inbox-reference')
   await page.locator('nav a[href="#docs/Notes"]').click()
   await copyNotePath()
+  await verifyReferenceActions(page.locator('.doc-name'), notePath)
   await page.getByText('Kış fikri', { exact: true }).click()
   await page.locator('.reader').waitFor()
   await copyNotePath()
+  await verifyReferenceActions(page.locator('.reader .tools'), notePath, true)
   await shot('note-reference')
   await click('Agent prompt')
   await click('Copy prompt')
+  await verifyPromptActions()
   const ideaPrompt = await page.evaluate(() => navigator.clipboard.readText())
   assert(ideaPrompt.includes(notePath) && ideaPrompt.includes('Use $soloslate'))
   await page.keyboard.press('Escape')
@@ -376,10 +393,12 @@ try {
   await click('New canvas')
   await shot('canvas-prompt')
   await click('Copy prompt')
+  await verifyPromptActions()
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /soloslate-canvas.*\[topic\]/)
   assert.equal(app.snapshot().canvases.length, 0)
   await input('Canvas name').fill('Field map')
   await click('Copy prompt')
+  await verifyPromptActions()
   assert.match(await page.evaluate(() => navigator.clipboard.readText()), /soloslate-canvas.*Field map/)
   await page.locator('dialog').getByRole('button', { name: 'Create canvas' }).click()
   await click('Add text')
@@ -419,6 +438,7 @@ try {
   console.log('Browser: snapshot downloads, offline board and canvas, mobile cancellation and errors passed')
   await click('Agent prompt')
   await click('Copy prompt')
+  await verifyPromptActions()
   assert(
     (await page.evaluate(() => navigator.clipboard.readText())).includes(
       'SoloSlate/Canvases/Field map.canvas',

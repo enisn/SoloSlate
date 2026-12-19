@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { Bot, Check, Copy } from 'lucide-react'
-import { Dialog, useProject } from './common'
+import { Dialog, OpenInApp, useProject } from './common'
 
 export const actions = {
   setup: 'Organize this project',
@@ -88,23 +88,26 @@ export function Prompt({ action, alternative = false, ...context }) {
         <strong>
           {alternative ? 'Ask your agent to ' + actions[action].toLowerCase() : 'Prompt for your agent'}
         </strong>
-        <button type="button" onClick={copy}>
-          {copied === text ? (
-            <>
-              <Check />
-              Copied
-            </>
-          ) : (
-            <>
-              <Copy />
-              Copy prompt
-            </>
-          )}
-        </button>
+        <div className="copy-actions">
+          <button type="button" onClick={copy}>
+            {copied === text ? (
+              <>
+                <Check />
+                Copied
+              </>
+            ) : (
+              <>
+                <Copy />
+                Copy prompt
+              </>
+            )}
+          </button>
+          <OpenInApp text={text} />
+        </div>
       </div>
       <small>
-        Paste into your preferred agent{text.includes('[') ? ' and replace the bracketed text' : ''}.
-        Nothing is sent automatically.
+        Use the arrow to open a draft in an app.{' '}
+        {text.includes('[') ? 'Replace the bracketed text before sending.' : 'Nothing is sent automatically.'}
       </small>
       {manual ? (
         <textarea
