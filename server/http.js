@@ -59,7 +59,7 @@ export async function serve(project, port = 0) {
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader(
         'Content-Security-Policy',
-        "default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+        "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       )
       res.setHeader('X-Content-Type-Options', 'nosniff')
       res.setHeader('Referrer-Policy', 'no-referrer')
@@ -67,6 +67,10 @@ export async function serve(project, port = 0) {
         route = url.pathname
       if (req.method === 'POST') {
         const { data, key, rev } = await payload(req)
+        if (route === '/api/export-preview') {
+          const { previewSnapshot } = await import('./snapshot.js')
+          return json(previewSnapshot(project, data?.type, key, data?.format, data?.options))
+        }
         if (route === '/api/export') {
           const { exportSnapshot } = await import('./snapshot.js')
           const { filename, contentType, bytes } = await exportSnapshot(
@@ -74,6 +78,8 @@ export async function serve(project, port = 0) {
             data?.type,
             key,
             data?.format,
+            data?.options,
+            data?.revision,
           )
           res.writeHead(200, {
             'Content-Type': contentType,

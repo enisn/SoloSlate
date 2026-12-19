@@ -80,8 +80,8 @@ Exit check — validate a clean install on Linux, macOS and Windows, upgrade an 
 
 ### V2 • Choose what to share
 
-- [ ] Add a preview of selected cards and documents. Offer the current board filter, an option to omit details and explicit opt-in for each linked document. Flag missing or excluded references before export.
-- [ ] Embed approved linked documents with offline navigation and a PDF appendix. Test that excluded content is absent from the file, including hidden markup and metadata.
-- [ ] Add PNG for messaging with size checks and a readable timestamp. Expose the same selection options in the CLI and document them.
+- [x] Add a preview of selected cards and documents. Offer the current board filter, an option to omit details and explicit opt-in for each linked document. Flag missing or excluded references before export.
+- [x] Embed approved linked documents with offline navigation and a PDF appendix. Test that excluded content is absent from the file, including hidden markup and metadata.
+- [x] Add PNG for messaging with size checks and a readable timestamp. Expose the same selection options in the CLI and document them.
 
 Exit check — compare the preview with the exported content and verify that the recipient can inspect it offline without access to the project.

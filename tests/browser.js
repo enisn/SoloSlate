@@ -40,14 +40,23 @@ try {
   const button = (name) => page.getByRole('button', { name, exact: true })
   const input = (name) => page.getByLabel(name, { exact: true })
   const click = (name) => button(name).first().click()
-  async function downloadSnapshot(format, inspect) {
+  async function downloadSnapshot(format, inspect, configure) {
     await click('Export snapshot')
     await input('Format').selectOption(format)
+    if (configure) await configure()
     const pending = page.waitForEvent('download', { timeout: 30000 })
+    const response = page.waitForResponse('**/api/export', { timeout: 30000 })
     await click('Download')
+    const result = await response
+    if (!result.ok()) throw Error(await result.text())
     const file = await pending
     assert.equal(path.extname(file.suggestedFilename()), '.' + format)
     await page.locator('dialog').waitFor({ state: 'hidden' })
+    if (format === 'png') {
+      const png = fs.readFileSync(await file.path())
+      assert.equal(png.subarray(1, 4).toString(), 'PNG')
+      return
+    }
     if (format === 'pdf') {
       const pdf = fs.readFileSync(await file.path())
       assert.equal(pdf.subarray(0, 5).toString(), '%PDF-')
@@ -123,6 +132,15 @@ try {
   await page.goto(server.url + '/#doc/preview.html')
   await page.getByText('Preview rendered').waitFor()
   assert.equal(await page.evaluate(() => window.bad), undefined)
+  const preview = page.frameLocator('dialog iframe')
+  await click('Export snapshot')
+  await preview.getByText('Preview rendered').waitFor()
+  write('preview.html', '<p>Updated while reviewing</p>')
+  await click('Download')
+  await page.getByRole('alert').filter({ hasText: 'Content changed' }).waitFor()
+  await click('Refresh preview')
+  await preview.getByText('Updated while reviewing').waitFor()
+  await click('Cancel')
   await click('Build from docs')
   await page.locator('.lane').first().waitFor()
   await page.locator('.card').filter({ hasText: 'Search across' }).dragTo(page.locator('.lane').nth(2))
@@ -174,6 +192,24 @@ try {
     await copy.getByLabel('Search cards').fill('')
     assert((await copy.locator('.ticket:visible').count()) > 2)
   })
+  await downloadSnapshot(
+    'html',
+    async (copy) => {
+      assert.equal(await copy.locator('.ticket').count(), 1)
+      assert.equal(await copy.locator('.attachment').count(), 0)
+    },
+    async () => {
+      await input('Docs/Plans/Search.md').check()
+      await preview.locator('.attachment').getByText('Decide index format').waitFor()
+      await input('Only cards with #bug').check()
+      await input('Include card details').uncheck()
+      await page.getByText('1 card · 0 linked documents included').waitFor()
+      assert.equal(await input('Docs/Plans/Search.md').count(), 0)
+      assert.equal(await page.locator('dialog iframe').getAttribute('sandbox'), '')
+      await preview.locator('.ticket').getByText('Review priorities').waitFor()
+    },
+  )
+  await downloadSnapshot('png')
   await input('Filter by label').selectOption('priority/high')
   assert.equal(await page.locator('.card').count(), 2)
   await plainCard.dragTo(page.locator('.lane').nth(2))
@@ -185,7 +221,16 @@ try {
   assert((await page.locator('.card').count()) > 2)
   await shot('labels')
   await page.setViewportSize({ width: 390, height: 844 })
+  await page.route(
+    '**/api/export-preview',
+    (route) => route.fulfill({ status: 409, json: { error: 'Preview failed' } }),
+    { times: 1 },
+  )
   await click('Export snapshot')
+  await page.getByRole('alert').filter({ hasText: 'Preview failed' }).waitFor()
+  assert(await button('Download').isDisabled())
+  await click('Refresh preview')
+  await preview.locator('.ticket').first().waitFor()
   assert(await page.locator('dialog').evaluate((el) => el.scrollWidth <= el.clientWidth))
   await page.keyboard.press('Escape')
   await button('Export snapshot').and(page.locator(':focus')).waitFor()
@@ -324,10 +369,21 @@ try {
   await page.reload()
   await button('Remove connection').waitFor()
   await shot('diagram')
-  await downloadSnapshot('html', async (copy) => {
-    await copy.locator('.map-list').getByText(/New idea/).waitFor()
-    await copy.getByRole('button', { name: /fit/i }).click()
-  })
+  await downloadSnapshot(
+    'html',
+    async (copy) => {
+      await copy
+        .locator('.map-list')
+        .getByText(/New idea/)
+        .waitFor()
+      await copy.getByRole('button', { name: /fit/i }).click()
+      await copy.locator('.attachment').waitFor()
+    },
+    async () => {
+      await input('README.md').check()
+      await preview.locator('.attachment').waitFor()
+    },
+  )
   console.log('Browser: snapshot downloads, offline board and canvas, mobile cancellation and errors passed')
   await click('Agent prompt')
   await click('Copy prompt')

@@ -32,12 +32,31 @@ soloslate export canvas SoloSlate/Canvases/Routes.canvas -o routes.pdf
 
 Use the exact project-relative paths from `boards`, `scan` or `canvases`. Boards also accept the filename stem and canvases accept a unique stem. The default is HTML. With `-o` or `--output`, the extension determines the format and must agree with an explicit `--format`. The CLI refuses to overwrite files. Output paths are relative to the invoking directory even with `--root`. Choose a destination outside the project to keep exported HTML out of document discovery.
 
-Both formats show the capture time in the exporting machine's time zone with its UTC offset. Default filenames include the local date, time and offset, such as `project_2026-12-19_14-32-08+0300.html`. HTML also carries the UTC instant in its metadata. The snapshot has no editing or synchronization controls. Anyone with a copy can still modify the file using other software.
+All formats show the capture time in the exporting machine's time zone with its UTC offset. Default filenames include the local date, time and offset, such as `project_2026-12-19_14-32-08+0300.html`. HTML also carries the UTC instant in its metadata. The snapshot has no editing or synchronization controls. Anyone with a copy can still modify the file using other software.
 
-- The export uses the complete saved item. Check card details and canvas text before forwarding. Linked documents contribute titles or filenames only.
+### Review the contents
+
+By default the export includes every saved card and its details. To share a subset, filter the board by label before opening **Export snapshot**, then enable **Only cards with** that label. Clear **Include card details** to remove all card bodies. A change of filter clears the document selection.
+
+Each linked document on a board or canvas requires a separate opt-in. Review the paths, preview and counts before downloading. Missing or excluded files are unavailable. Selected documents appear in full as rendered appendices, with a total limit of 32 MiB of rendered document HTML. The exporter only follows direct references. HTML includes navigation between the overview and the selected documents. Each PDF appendix starts on a new page.
+
+The web preview shows content. Final layout and capture time depend on the download. If the selected content changes on disk, use **Refresh preview** and review it again.
+
+```sh
+soloslate export board project --label priority/high --preview --json
+soloslate export board project --label priority/high --no-details -o priorities.png
+soloslate export board project --include-doc README.md --include-doc ROADMAP.md -o review.pdf
+soloslate export canvas Workspace --include-doc README.md --preview
+```
+
+The CLI prints a static HTML preview to stdout with `--preview`. Add `--json` for the count, options and available references. Each command reads the current files. Use `--include-doc` only for paths listed in that selection. If a label matches no cards, the export stops.
+
+### Format limits
+
+- PNG captures the full content in one image, including any selected documents. It wraps wide boards into rows. The limit is 16,384 pixels per dimension and 32 megapixels total. For larger snapshots choose PDF or HTML.
 - Standalone HTML supports offline board search, filters and details, plus canvas zoom, pan and a numbered list of nodes and connections.
 - Markdown, plain text and sanitized HTML documents include local PNG, JPEG, GIF and WebP images up to 2 MiB each and 16 MiB total. Remote, ignored or inaccessible images use fallback text. Only in-document anchors remain active.
-- PDF uses a local headless browser on the machine running SoloSlate. If Chrome, Edge or Chromium cannot be found, set `CHROMIUM_PATH` before starting SoloSlate or running the export command. You can also open the HTML file in a browser and print to PDF. Board printouts list every column with details expanded.
+- PDF and PNG use a local headless browser on the machine running SoloSlate. If Chrome, Edge or Chromium cannot be found, set `CHROMIUM_PATH` before starting SoloSlate or running the export command. You can also open the HTML file in a browser and print to PDF. Board printouts list every column and expand all included details.
 
 ## What gets written
 

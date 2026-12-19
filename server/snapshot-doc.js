@@ -78,7 +78,18 @@ function markdown(text, title) {
   })
 }
 
-export function documentView(root, doc, text, excluded = discover(root).excluded) {
+export function documentView(root, doc, text, excluded = discover(root).excluded, namespace = 'doc') {
+  const ids = new Set()
+  const counts = new Map()
+  function headingId(value) {
+    const base = namespace + '-' + value
+    let number = counts.get(base) || 0
+    let id = base
+    while (ids.has(id)) id = base + '-' + ++number
+    counts.set(base, number)
+    ids.add(id)
+    return id
+  }
   const file = doc.path
   const content = /\.txt$/i.test(file)
     ? '<pre>' + escape(text) + '</pre>'
@@ -105,10 +116,10 @@ export function documentView(root, doc, text, excluded = discover(root).excluded
           : { tagName: 'span', attribs: {} },
       a: (_, { href }) =>
         href?.startsWith('#')
-          ? { tagName: 'a', attribs: { href: '#doc-' + href.slice(1) } }
+          ? { tagName: 'a', attribs: { href: '#' + namespace + '-' + href.slice(1) } }
           : { tagName: 'span', attribs: {} },
       '*': (tagName, attribs) => {
-        if (attribs.id) attribs.id = 'doc-' + attribs.id
+        if (attribs.id) attribs.id = headingId(attribs.id)
         return { tagName, attribs }
       },
     },

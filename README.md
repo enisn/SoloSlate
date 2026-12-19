@@ -27,15 +27,16 @@ SoloSlate opens in your browser. If it stays closed, follow the local URL in the
 
 ## Share a snapshot
 
-Open a board, document or canvas, choose **Export snapshot**, select **HTML** or **PDF** and download the file. The recipient can open it offline without SoloSlate. The header shows the capture time, UTC offset and time zone.
+Open a board, document or canvas, choose **Export snapshot**, review the content preview and download **HTML**, **PDF** or **PNG**. The recipient can open it offline without SoloSlate. The header shows the capture time, UTC offset and time zone.
 
 ```sh
 npx soloslate export board project
 npx soloslate export doc README.md --format pdf
+npx soloslate export board project --label priority/high --no-details -o priorities.png
 npx soloslate export canvas SoloSlate/Canvases/Trailbook.canvas -o map.html
 ```
 
-HTML keeps board search, label filters, card details and canvas navigation. PDF creation uses a local Chrome, Edge or Chromium browser. Set `CHROMIUM_PATH` to its executable if needed. Both formats include **all saved cards and details** regardless of active filters. Linked documents appear by title or filename. Their bodies stay in the workspace.
+HTML keeps board search, label filters, card details and canvas navigation. PDF and PNG creation uses a local Chrome, Edge or Chromium browser. Set `CHROMIUM_PATH` to its executable if needed. The default includes **all saved cards and details**. You can limit a board to the active label or omit card details. Linked documents appear by title or filename unless you explicitly select them for inclusion. Use `--preview --json` to review the selection and `--include-doc path/to/file.md` for each linked document you want to share.
 
 ## Work with an agent
 

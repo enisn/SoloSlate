@@ -1,7 +1,10 @@
 import { createHash } from 'node:crypto'
-import { check, read, slug } from './files.js'
+import { check, digest, read, slug } from './files.js'
 import { boardView, canvasView } from './snapshot-views.js'
 import { documentView } from './snapshot-doc.js'
+import { labelKey, validLabel } from './labels.js'
+import { appendDocuments } from './snapshot-appendix.js'
+import { renderBinary } from './snapshot-browser.js'
 
 function captureTime(now) {
   const offset = -now.getTimezoneOffset()
@@ -19,28 +22,80 @@ function captureTime(now) {
   }
 }
 
-function renderItem(project, type, key) {
+function renderItem(project, type, key, options) {
   check(['doc', 'board', 'canvas'].includes(type), 'Expected board, doc or canvas')
   check(typeof key === 'string' && key, 'Specify an item to export')
+  check(options && typeof options === 'object' && !Array.isArray(options), 'Invalid snapshot options')
+  const { label = '', details = true, documents = [] } = options
+  check(label === '' || validLabel(label), 'Invalid label')
+  check(
+    typeof details === 'boolean' && (type === 'board' || (!label && details)),
+    'Filters and details require a board',
+  )
+  check(
+    Array.isArray(documents) && documents.every((ref) => typeof ref === 'string'),
+    'Invalid document selection',
+  )
   const state = project.snapshot()
-  if (type === 'doc') {
-    const doc = state.docs.find((d) => d.path === key)
+  const docs = new Map(state.docs.map((doc) => [doc.path, doc]))
+  function document(ref, anchor) {
+    const doc = docs.get(ref)
     check(doc, 'Document missing or excluded', 404)
-    const text = read(project.root, key)
+    const text = read(project.root, ref)
     check(text !== null, 'Document moved', 404)
-    return { title: doc.title, ...documentView(project.root, doc, text, state.excluded) }
+    return { title: doc.title, ...documentView(project.root, doc, text, state.excluded, anchor) }
   }
-  const titles = new Map(state.docs.map((doc) => [doc.path, doc.title]))
+  if (type === 'doc') {
+    check(!documents.length, 'Document attachments require a board or canvas')
+    return { view: document(key), links: [], count: 1 }
+  }
+
+  let title, data, refs, count
   if (type === 'board') {
     const board = state.boards.find((b) => b.key === key || b.ref === key)
     check(board, 'Board missing or invalid', 404)
-    return { title: board.data.name, ...boardView(board.data, titles) }
+    title = board.data.name
+    const filter = labelKey(label)
+    const columns = board.data.columns.map(({ name, cards }) => ({
+      name,
+      cards: cards
+        .filter((card) => !filter || card.labels?.some((tag) => labelKey(tag) === filter))
+        .map((card) => (details ? card : { ...card, body: undefined })),
+    }))
+    data = { columns }
+    const cards = columns.flatMap((column) => column.cards)
+    count = cards.length
+    check(!filter || count, 'No cards match that label')
+    refs = cards.map((card) => card.ref).filter(Boolean)
+  } else {
+    const exact = state.canvases.find((c) => c.key === key)
+    const matches = exact ? [exact] : state.canvases.filter((c) => c.name === key)
+    check(matches.length <= 1, 'More than one canvas matches. Specify its project-relative path.')
+    check(matches.length, 'Canvas missing or excluded', 404)
+    title = matches[0].name
+    data = matches[0].data
+    count = data.nodes.length
+    refs = data.nodes.filter((node) => node.type === 'file').map((node) => node.file)
   }
-  const exact = state.canvases.find((c) => c.key === key)
-  const matches = exact ? [exact] : state.canvases.filter((c) => c.name === key)
-  check(matches.length <= 1, 'More than one canvas matches. Specify its project-relative path.')
-  check(matches.length, 'Canvas missing or excluded', 404)
-  return { title: matches[0].name, ...canvasView(matches[0].data, titles) }
+  const visible = new Set(refs)
+  const links = [...visible].map((path) => ({ path, available: docs.has(path) }))
+  const titles = new Map(links.map(({ path }) => [path, docs.get(path)?.title]))
+  const anchors = new Map()
+  const attachments = []
+  let size = 0
+  for (const path of new Set(documents)) {
+    check(visible.has(path), 'Select only documents linked from the exported items')
+    const anchor = 'attachment-' + (attachments.length + 1)
+    const item = document(path, anchor)
+    size += Buffer.byteLength(item.html)
+    check(size <= 32 * 1024 * 1024, 'Linked documents exceed 32 MiB. Select fewer documents.', 413)
+    anchors.set(path, anchor)
+    attachments.push({ path, ...item })
+  }
+  const render = type === 'board' ? boardView : canvasView
+  const base = render(data, titles, anchors)
+  const content = attachments.length ? appendDocuments(base, attachments) : base
+  return { view: { title, ...content }, links, count }
 }
 
 function page(type, { title, html, css, script }, time) {
@@ -71,47 +126,31 @@ ${css}
 <main>${html}</main>${script ? '<script>' + script + '</script>' : ''}</body></html>`
 }
 
-async function pdf(html) {
-  const { chromium } = await import('playwright-core')
-  let browser
-  const custom = process.env.CHROMIUM_PATH
-  const options = custom
-    ? [{ executablePath: custom }]
-    : [
-        {},
-        { channel: 'chrome' },
-        { channel: 'msedge' },
-        ...(process.platform === 'linux'
-          ? [{ executablePath: '/usr/bin/chromium' }, { executablePath: '/usr/bin/chromium-browser' }]
-          : []),
-      ]
-  for (const option of options) {
-    browser = await chromium.launch(option).catch(() => null)
-    if (browser) break
-  }
-  check(
-    browser,
-    'PDF needs Chrome, Edge or Chromium. Set CHROMIUM_PATH to its executable or export HTML and print to PDF.',
-    503,
-  )
-  try {
-    const tab = await browser.newPage({ offline: true })
-    await tab.emulateMedia({ media: 'print' })
-    await tab.setContent(html)
-    return await tab.pdf({ printBackground: true, preferCSSPageSize: true, tagged: true })
-  } finally {
-    await browser.close()
-  }
+function prepare(project, type, key, format, options) {
+  check(['html', 'pdf', 'png'].includes(format), 'Expected html, pdf or png')
+  const { view, links, count } = renderItem(project, type, key, options)
+  const revision = digest(JSON.stringify([format, type, key, view]))
+  return { view, links, count, revision }
 }
 
-export async function exportSnapshot(project, type, key, format = 'html') {
-  check(format === 'html' || format === 'pdf', 'Expected html or pdf')
+export function previewSnapshot(project, type, key, format = 'html', options = {}) {
+  const { view, ...summary } = prepare(project, type, key, format, options)
+  return { ...summary, html: page(type, { ...view, script: '' }, captureTime(new Date())) }
+}
+
+export async function exportSnapshot(project, type, key, format = 'html', options = {}, expected) {
   const time = captureTime(new Date())
-  const item = renderItem(project, type, key)
-  const html = page(type, item, time)
+  const { view, revision, links } = prepare(project, type, key, format, options)
+  check(
+    expected === undefined || expected === revision,
+    'Content changed. Refresh the preview before downloading.',
+    409,
+  )
+  const html = page(type, view, time)
   return {
-    filename: slug(item.title) + '_' + time.stamp + '.' + format,
-    contentType: format === 'pdf' ? 'application/pdf' : 'text/html; charset=utf-8',
-    bytes: format === 'pdf' ? await pdf(html) : Buffer.from(html),
+    filename: slug(view.title) + '_' + time.stamp + '.' + format,
+    contentType: { pdf: 'application/pdf', png: 'image/png', html: 'text/html; charset=utf-8' }[format],
+    bytes: format === 'html' ? Buffer.from(html) : await renderBinary(html, format),
+    links,
   }
 }

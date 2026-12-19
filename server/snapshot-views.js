@@ -13,6 +13,12 @@ function fileLabel(ref, titles) {
   return title && title !== name ? title + ' · ' + name : name
 }
 
+function fileLink(ref, titles, anchors) {
+  const id = anchors.get(ref)
+  const label = escape(fileLabel(ref, titles))
+  return id ? `<a class="attachment-link" href="#${escape(id)}">${label}</a>` : label
+}
+
 const controls = `
 .view-tools {display:none;align-items:center;gap:8px;flex-wrap:wrap;margin:18px 0}
 .view-tools :is(button,input,select) {border:1px solid #ccd0df;border-radius:8px;background:white;color:#202332;font:inherit;padding:8px 12px;min-height:44px;max-width:100%}
@@ -77,14 +83,14 @@ const boardCSS =
   .original {display:inline}
 }
 `
-function ticket({ checked, ref, title, body, labels = [] }, titles) {
+function ticket({ checked, ref, title, body, labels = [] }, titles, anchors) {
   const tags = labels.map((name) => `<span class="tag">#${escape(name)}</span>`).join('')
   return `<div class="ticket" data-tags="${escape(labels.map(labelKey).join(' '))}">
-  <strong><span role="img" aria-label="${checked ? 'Complete' : 'Open'}">${checked ? '☑' : '☐'}</span> ${escape(ref ? fileLabel(ref, titles) : title)}</strong>
+  <strong><span role="img" aria-label="${checked ? 'Complete' : 'Open'}">${checked ? '☑' : '☐'}</span> ${ref ? fileLink(ref, titles, anchors) : escape(title)}</strong>
   ${tags ? '<div>' + tags + '</div>' : ''}
   ${body ? '<button hidden aria-expanded="true">Details</button><p>' + escape(body) + '</p>' : ''}</div>`
 }
-export function boardView({ columns }, titles = new Map()) {
+export function boardView({ columns }, titles = new Map(), anchors = new Map()) {
   if (!columns.length) return { html: '<p>No columns in this board.</p>', css: '', script: '' }
   const labels = distinctLabels(
     columns.flatMap((col) => col.cards.flatMap((card) => card.labels || [])),
@@ -98,7 +104,7 @@ export function boardView({ columns }, titles = new Map()) {
         name,
         cards,
       }) => `<section class="lane"><h2>${escape(name)}<span class="count">${cards.length}</span><span class="original">${cards.length}</span></h2>
-    ${cards.map((card) => ticket(card, titles)).join('') || '<small>No cards</small>'}</section>`,
+    ${cards.map((card) => ticket(card, titles, anchors)).join('') || '<small>No cards</small>'}</section>`,
     )
     .join('')
   return {
@@ -213,7 +219,7 @@ function nodeText(node, titles) {
   return escape(node.type === 'text' ? node.text : node.label)
 }
 
-export function canvasView({ nodes, edges }, titles = new Map()) {
+export function canvasView({ nodes, edges }, titles = new Map(), anchors = new Map()) {
   if (!nodes.length) return { html: '<p>No nodes in this canvas.</p>', css: '', script: '' }
   const index = new Map(nodes.map((n, i) => [n.id, i]))
   const left = Math.min(...nodes.map((n) => n.x)) - 64
@@ -224,11 +230,14 @@ export function canvasView({ nodes, edges }, titles = new Map()) {
   const blocks = nodes
     .map(
       (n, i) =>
-        `<foreignObject x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}"><a href="#node-${i}"><div class="block ${n.type}" style="--color:${color(n.color)}"><small>${i + 1} · ${n.type}</small>${nodeText(n, titles)}</div></a></foreignObject>`,
+        `<foreignObject x="${n.x}" y="${n.y}" width="${n.width}" height="${n.height}"><a href="#${n.type === 'file' && anchors.has(n.file) ? escape(anchors.get(n.file)) : 'node-' + i}"><div class="block ${n.type}" style="--color:${color(n.color)}"><small>${i + 1} · ${n.type}</small>${nodeText(n, titles)}</div></a></foreignObject>`,
     )
     .join('')
   const list = nodes
-    .map((n, i) => `<li id="node-${i}"><strong>${n.type}</strong> · ${nodeText(n, titles)}</li>`)
+    .map(
+      (n, i) =>
+        `<li id="node-${i}"><strong>${n.type}</strong> · ${n.type === 'file' ? fileLink(n.file, titles, anchors) : nodeText(n, titles)}</li>`,
+    )
     .join('')
   const connections = edges
     .map((e) => {

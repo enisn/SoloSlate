@@ -6,7 +6,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { project } from '../server/project.js'
-import { exportSnapshot } from '../server/snapshot.js'
+import { exportSnapshot, previewSnapshot } from '../server/snapshot.js'
 import { serve } from '../server/http.js'
 
 const bin = fileURLToPath(new URL('../bin/cli.js', import.meta.url))
@@ -68,7 +68,7 @@ test('CLI exports a self-contained copy with fractional zone offset, without ove
   assert.throws(() => run('board', 'project', '-o', 'saved.html'), /EEXIST/)
   assert.match(fs.readFileSync(path.join(root, 'saved.html'), 'utf8'), /Private body/)
   assert.throws(() => run('doc', 'secret.md'), /excluded/)
-  assert.throws(() => run('doc', 'brief.md', '--format', 'png'), /html or pdf/)
+  assert.throws(() => run('doc', 'brief.md', '--format', 'zip'), /html, pdf or png/)
 })
 
 test('HTTP requires local client and restricts selection to one discovered item', async (t) => {
@@ -100,3 +100,53 @@ test('CLI creates PDFs for every item type', { skip: !process.env.CHROMIUM_PATH 
     assert.equal(fs.readFileSync(file).subarray(0, 5).toString(), '%PDF-')
   }
 })
+
+test('selection is applied before resolving document links, rendering or writing metadata', async (t) => {
+  const { p, root, run } = setup(t)
+  fs.appendFileSync(
+    path.join(root, 'SoloSlate/Boards/project.md'),
+    '\n- [ ] [[other.md]] #excluded\n- [ ] [[missing.md]] #ship\n',
+  )
+  fs.writeFileSync(path.join(root, 'other.md'), '# OtherTitle\nDoNotShare')
+  const args = ['board', 'project', '--label', '#SHIP', '--no-details', '--include-doc', 'brief.md']
+  const summary = JSON.parse(run(...args, '--preview', '--json'))
+  assert.equal(summary.count, 2)
+  assert.deepEqual(summary.links, [
+    { path: 'brief.md', available: true },
+    { path: 'missing.md', available: false },
+  ])
+  const preview = run(...args, '--preview')
+  const html = fs.readFileSync(run(...args), 'utf8')
+  for (const copy of [preview, html]) {
+    assert.doesNotMatch(copy, /Card detail|OtherTitle|other\.md|DoNotShare|#excluded|bad\(\)/)
+    assert.match(copy, /Private body/)
+    assert.match(copy, /href="#attachment-1"/)
+  }
+  assert.doesNotMatch(preview, /<script>/)
+  assert.throws(() => run(...args, '--include-doc', 'other.md'), /linked/)
+  assert.throws(() => run(...args, '--include-doc', 'missing.md'), /missing or excluded/)
+  assert.throws(() => run('canvas', 'map', '--no-details'), /require a board/)
+  assert.throws(() => run('board', 'project', '--label', 'absent'), /No cards/)
+  const options = { documents: ['brief.md'] }
+  const { revision } = previewSnapshot(p, 'canvas', 'map', 'html', options)
+  const result = await exportSnapshot(p, 'canvas', 'map', 'html', options, revision)
+  assert.match(result.bytes.toString(), /Private body/)
+  fs.writeFileSync(path.join(root, 'brief.md'), '# Journey\nChanged after preview')
+  await assert.rejects(exportSnapshot(p, 'canvas', 'map', 'html', options, revision), { status: 409 })
+})
+
+test(
+  'PNG output includes each item type and rejects oversize images',
+  { skip: !process.env.CHROMIUM_PATH },
+  async (t) => {
+    const { run, root, p } = setup(t)
+    for (const [type, key] of cases) {
+      const file = run(type, key, '-o', type + '.png')
+      const bytes = fs.readFileSync(file)
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
+      assert(bytes.readUInt32BE(16) >= 840 && bytes.readUInt32BE(20) > 120)
+    }
+    fs.writeFileSync(path.join(root, 'huge.txt'), 'large\n'.repeat(1500))
+    await assert.rejects(exportSnapshot(p, 'doc', 'huge.txt', 'png'), { status: 413 })
+  },
+)

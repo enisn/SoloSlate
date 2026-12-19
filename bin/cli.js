@@ -17,9 +17,13 @@ const help = `SoloSlate • run from the project directory
   soloslate pending                              List ideas awaiting review
   soloslate note "Title" ["Body"]                Capture an idea
   soloslate check                                Validate workspace files and links
-  soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf] [-o file]
+  soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf|png] [-o file]
     Defaults to timestamped HTML in the current directory. Never overwrites.
-    PDF requires Chrome, Edge or Chromium (CHROMIUM_PATH).
+    --label <label>    Include only matching board cards
+    --no-details       Omit card bodies
+    --include-doc <project-path>    Embed a linked board or canvas document (repeatable)
+    --preview          Print a static HTML preview to stdout (--json for selection summary)
+    PDF and PNG require Chrome, Edge or Chromium (CHROMIUM_PATH).
   Add --root <directory> to target another project. Use --json for lists.`
 
 async function main() {
@@ -31,6 +35,10 @@ async function main() {
     options: {
       root: { type: 'string' },
       format: { type: 'string' },
+      label: { type: 'string' },
+      'no-details': { type: 'boolean' },
+      'include-doc': { type: 'string', multiple: true },
+      preview: { type: 'boolean' },
       output: { type: 'string', short: 'o' },
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
@@ -44,13 +52,25 @@ async function main() {
   if (cmd === 'export') {
     check(
       body && !extra.length,
-      'Usage: soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf] [-o file]',
+      'Usage: soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf|png] [-o file]',
     )
-    const { exportSnapshot } = await import('../server/snapshot.js')
+    const { exportSnapshot, previewSnapshot } = await import('../server/snapshot.js')
     const suffix = v.output && path.extname(v.output).slice(1).toLowerCase()
     const format = v.format ?? suffix ?? 'html'
     check(v.output === undefined || suffix === format, 'Output extension must match the format')
-    const { filename, bytes } = await exportSnapshot(p, arg, body, format)
+    check(v.label === undefined || v.label.replace(/^#/, '').trim(), 'Provide a label')
+    const options = {
+      label: v.label?.replace(/^#/, '') || '',
+      details: !v['no-details'],
+      documents: v['include-doc'] || [],
+    }
+    if (v.preview) {
+      check(v.output === undefined, 'Preview writes to stdout. Omit --output.')
+      const { html, links, count } = previewSnapshot(p, arg, body, format, options)
+      return console.log(v.json ? JSON.stringify({ type: arg, format, count, options, links }) : html)
+    }
+    const { filename, bytes, links } = await exportSnapshot(p, arg, body, format, options)
+    for (const link of links) if (!link.available) console.warn('Unavailable reference: ' + link.path)
     const output = path.resolve(v.output ?? filename)
     fs.writeFileSync(output, bytes, { flag: 'wx', mode: 0o600 })
     return console.log(v.json ? JSON.stringify({ output, format }) : output)

@@ -33,12 +33,13 @@ export const go = (...args) => {
   window.location.hash = href(...args)
 }
 export const pending = (n) => ['pending', 'clarifying'].includes(n.data.status)
-async function fetchApi(path, body) {
+async function fetchApi(path, body, signal) {
   const response = await fetch(
     '/api/' + path,
     body
       ? {
           method: 'POST',
+          signal,
           headers: { 'Content-Type': 'application/json', 'X-SoloSlate': '1' },
           body: JSON.stringify(body),
         }
@@ -113,11 +114,42 @@ export function ExportSnapshot(props) {
   )
 }
 
-function SnapshotDialog({ type, itemKey, file }) {
+function SnapshotDialog({ type, itemKey, file, activeLabel }) {
   const { notify } = useProject()
-  const [format, setFormat] = useState('html')
+  const [settings, setSettings] = useState({
+    type,
+    format: 'html',
+    options: { label: '', details: true, documents: [] },
+  })
+  const { format, options } = settings
+  const { documents, details, label } = options
+  const [result, setResult] = useState(null)
+  const current = result?.settings === settings ? result : null
+  const preview = current?.preview
+  const links = result?.settings.options.label === label ? result.preview?.links : null
+  function update(changes) {
+    setSettings({ ...settings, options: { ...options, ...changes } })
+  }
+  useEffect(() => {
+    const controller = new AbortController()
+    async function load() {
+      try {
+        const response = await fetchApi('export-preview', { key: itemKey, data: settings }, controller.signal)
+        const preview = await response.json()
+        if (!controller.signal.aborted) setResult({ settings, preview })
+      } catch (error) {
+        if (!controller.signal.aborted) setResult({ settings, error: error.message })
+      }
+    }
+    load()
+    return () => controller.abort()
+  }, [itemKey, settings])
+
   async function download() {
-    const response = await fetchApi('export', { key: itemKey, data: { type, format } })
+    const response = await fetchApi('export', {
+      key: itemKey,
+      data: { ...settings, revision: preview.revision },
+    })
     const link = document.createElement('a')
     link.download =
       response.headers.get('Content-Disposition')?.match(/filename="([^"]+)"/i)?.[1] || 'snapshot.' + format
@@ -126,21 +158,106 @@ function SnapshotDialog({ type, itemKey, file }) {
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
     return () => notify('Snapshot download started')
   }
+  const unit = type === 'board' ? 'card' : 'node'
   return (
-    <Dialog title="Export snapshot" save={download} submit="Download" download>
-      <div>
-        <strong className="snapshot-file">{file}</strong>
-        <p>Download a read-only copy with the capture time and time zone.</p>
-        {type === 'board' && <p>Includes all cards and details, even when filtered.</p>}
-        {type !== 'doc' && <small>Linked documents are excluded.</small>}
+    <Dialog title="Export snapshot" save={download} submit="Download" download wide disabled={!preview}>
+      <div className="snapshot-layout">
+        <div className="picker">
+          <div>
+            <strong className="snapshot-file">{file}</strong>
+            <p>Read-only copy with capture time and time zone.</p>
+          </div>
+          <label>
+            Format
+            <select
+              aria-label="Format"
+              data-focus
+              value={format}
+              onChange={(e) => setSettings({ ...settings, format: e.target.value })}
+            >
+              <option value="html">HTML · Offline web page</option>
+              <option value="pdf">PDF · Print-friendly document</option>
+              <option value="png">PNG · Image</option>
+            </select>
+          </label>
+          {activeLabel && (
+            <label className="snapshot-choice">
+              <input
+                type="checkbox"
+                checked={!!label}
+                onChange={(e) => update({ label: e.target.checked ? activeLabel : '', documents: [] })}
+              />
+              Only cards with #{activeLabel}
+            </label>
+          )}
+          {type === 'board' && (
+            <label className="snapshot-choice">
+              <input
+                type="checkbox"
+                checked={details}
+                onChange={(e) => update({ details: e.target.checked })}
+              />
+              Include card details
+            </label>
+          )}
+          {!!links?.length && (
+            <div>
+              <strong>Linked documents</strong>
+              <p>Selected files will be shared in full.</p>
+              <div className="snapshot-links">
+                {links.map(({ path, available }) => (
+                  <label key={path} className="snapshot-choice">
+                    <input
+                      type="checkbox"
+                      disabled={!available}
+                      checked={documents.includes(path)}
+                      onChange={(e) =>
+                        update({
+                          documents: e.target.checked
+                            ? [...documents, path]
+                            : documents.filter((d) => d !== path),
+                        })
+                      }
+                    />
+                    {path}
+                    {!available && ' (unavailable)'}
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+          {type !== 'doc' && (
+            <small role="status">
+              {preview && preview.count + ' ' + unit + (preview.count === 1 ? '' : 's') + ' · '}
+              {documents.length} linked documents included
+            </small>
+          )}
+        </div>
+        <div className="snapshot-preview">
+          <div className="row wrap">
+            <strong className="grow">Content preview</strong>
+            <button type="button" onClick={() => update({})}>
+              Refresh preview
+            </button>
+          </div>
+          {current?.error ? (
+            <div>
+              <p className="warning" role="alert">
+                {current.error}
+              </p>
+              {!!documents.length && (
+                <button type="button" onClick={() => update({ documents: [] })}>
+                  Clear document selection
+                </button>
+              )}
+            </div>
+          ) : preview ? (
+            <iframe title="Snapshot preview" sandbox="" srcDoc={preview.html} />
+          ) : (
+            <p role="status">Preparing preview…</p>
+          )}
+        </div>
       </div>
-      <label>
-        Format
-        <select aria-label="Format" data-focus value={format} onChange={(e) => setFormat(e.target.value)}>
-          <option value="html">HTML · Offline web page</option>
-          <option value="pdf">PDF · Print-friendly document</option>
-        </select>
-      </label>
     </Dialog>
   )
 }
@@ -167,6 +284,7 @@ export function Dialog({
   alternative,
   wide = false,
   download = false,
+  disabled = false,
 }) {
   const { setModal, refresh } = useProject(),
     ref = useRef()
@@ -184,7 +302,8 @@ export function Dialog({
   }, [])
   async function commit(e) {
     e.preventDefault()
-    if (!save || busy) return
+    if (!save || busy || disabled) return
+    setError('')
     setBusy(true)
     try {
       const after = await save()
@@ -219,7 +338,18 @@ export function Dialog({
             <X />
           </button>
         </header>
-        <div className="fields">{children}</div>
+        {download ? (
+          <fieldset
+            className="fields"
+            disabled={busy}
+            onChange={() => setError('')}
+            onClick={() => setError('')}
+          >
+            {children}
+          </fieldset>
+        ) : (
+          <div className="fields">{children}</div>
+        )}
         {error && (
           <p role="alert" className="warning">
             {error}
@@ -232,7 +362,7 @@ export function Dialog({
             {save ? 'Cancel' : 'Close'}
           </button>
           {save && (
-            <button className="primary" disabled={busy}>
+            <button className="primary" disabled={busy || disabled}>
               {busy ? (download ? 'Exporting…' : 'Saving…') : submit}
             </button>
           )}
