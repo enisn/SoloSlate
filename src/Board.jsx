@@ -13,7 +13,7 @@ import {
   DocumentSelect,
   ExportSnapshot,
   Obsidian,
-  CopyReference,
+  ReferenceActions,
 } from './common'
 
 const newBoard = () => ({
@@ -450,8 +450,7 @@ export function Board({ board }) {
                     {card.checked && <span className="complete">✓ Done</span>}
                     <Tag kind={doc?.category || (card.ref ? 'Missing' : 'Card')} />
                     <span className="grow" />
-                    <CopyReference
-                      compact
+                    <ReferenceActions
                       text={cardReference(card, name, doc)}
                       message="Card reference copied"
                     />

@@ -14,7 +14,7 @@ npx soloslate
 
 SoloSlate opens in your browser. If it stays closed, follow the local URL in the terminal. Press **Ctrl+C** there to stop the server.
 
-![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.4.0/docs/screenshots/board.png)
+![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.5.0/docs/screenshots/board.png)
 
 ## Try it with Trailbook
 
@@ -23,7 +23,7 @@ SoloSlate opens in your browser. If it stays closed, follow the local URL in the
 3. Press **N**, type “Warn before a map expires” and save with **Ctrl+Enter** or **⌘+Enter**. Choose **Plan idea** in the inbox to link it to `docs/Plans/Offline.md`.
 4. Choose **Create canvas**. Use **Add file** for **Saved routes** and **Offline trail maps**, then click the link icon on each node to connect them.
 
-![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.4.0/docs/screenshots/canvas.png)
+![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.5.0/docs/screenshots/canvas.png)
 
 ## Share a snapshot
 
@@ -40,7 +40,9 @@ HTML keeps board search, label filters, card details and canvas navigation. PDF 
 
 ## Work with an agent
 
-Use **Copy reference** in the inbox, the Notes list or an open note to paste just the project-relative file path into your chat. On a card, it copies the board location, column, title and linked file. **Agent prompt** gives you a longer prompt to copy. SoloSlate never starts an agent.
+Use **Copy reference** in the inbox, the Notes list or an open note to paste just the project-relative file path into your chat. On a card, it copies the board location, column, title and linked file. **Agent prompt** gives you a longer prompt to copy.
+
+On a board card, choose **⋯** (Open in app) to open Codex, Claude or Antigravity with the card reference in a draft. Codex also receives the local project folder path. Review the draft before sending it. If the app is unavailable or your browser blocks the link, use **Copy reference** instead.
 
 Run `npx soloslate skill` to install four optional project skills, or `npx soloslate init --skill` to also create a starter board. In a compatible agent session, try this.
 

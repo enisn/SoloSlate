@@ -13,6 +13,7 @@ import {
   StickyNote,
   CircleCheck,
   Copy,
+  Ellipsis,
   Download,
 } from 'lucide-react'
 export const Context = createContext(null)
@@ -102,6 +103,46 @@ export function CopyReference({ text, compact = false, message = 'Note reference
       <Copy size={compact ? 15 : 16} />
       {!compact && 'Copy reference'}
     </button>
+  )
+}
+
+export function ReferenceActions({ text, message }) {
+  const { state } = useProject()
+  const id = React.useId()
+  const prompt = encodeURIComponent(text)
+  const links = [
+    ['Codex', `codex://new?prompt=${prompt}&path=${encodeURIComponent(state.root)}`],
+    ['Claude', `claude://claude.ai/new?q=${prompt}`],
+    ['Antigravity', `antigravity://open?prompt=${prompt}`],
+  ]
+  return (
+    <>
+      <CopyReference compact text={text} message={message} />
+      <button
+        type="button"
+        className="icon"
+        aria-label="Open in app"
+        title="Open in app"
+        popoverTarget={id}
+      >
+        <Ellipsis size={15} />
+      </button>
+      <div
+        id={id}
+        popover="auto"
+        className="reference-actions"
+        onClick={(event) => {
+          if (event.target.closest('a, button')) event.currentTarget.hidePopover()
+        }}
+      >
+        {links.map(([name, url]) => (
+          <a key={name} href={url} draggable={false} className="btn">
+            <ExternalLink size={16} /> Open in {name}
+          </a>
+        ))}
+        <CopyReference text={text} message={message} />
+      </div>
+    </>
   )
 }
 

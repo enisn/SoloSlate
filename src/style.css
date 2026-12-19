@@ -627,6 +627,31 @@ progress {
   position: relative;
   margin-bottom: 10px;
 }
+.reference-actions {
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel, white);
+  color: var(--ink);
+  box-shadow: 0 6px 24px #10142726;
+  cursor: default;
+}
+@supports (position-area: bottom span-left) {
+  .reference-actions {
+    inset: auto;
+    position-area: bottom span-left;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+    margin: 4px 0;
+  }
+}
+.reference-actions :is(.btn, button) {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 40px;
+  border: 0;
+  box-shadow: none;
+  text-decoration: none;
+}
 .card:hover {
   border-color: #c9c7ec;
   box-shadow: 0 3px 8px #3337770e;
