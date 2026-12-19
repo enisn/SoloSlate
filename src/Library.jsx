@@ -14,6 +14,7 @@ import {
   Dialog,
   DocumentSelect,
   CopyReference,
+  ReferenceActions,
   ExportSnapshot,
   Obsidian,
   pending,
@@ -144,7 +145,7 @@ export function Inbox() {
               <div className="row">
                 <span className={'tag ' + n.data.status}>{n.data.status}</span>
                 <span className="grow" />
-                <CopyReference compact text={n.ref} />
+                <ReferenceActions text={n.ref} />
                 <button
                   className="icon"
                   aria-label="Edit idea"

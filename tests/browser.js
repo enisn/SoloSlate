@@ -166,34 +166,37 @@ try {
   await shot('board')
   const plainCard = page.locator('.card').filter({ hasText: 'Review priorities' })
   const linkedCard = page.locator('.card').filter({ hasText: 'Search across' })
-  const trigger = linkedCard.getByRole('button', { name: 'Open in app' })
-  const actions = linkedCard.locator('.reference-actions')
-  await trigger.press('Enter')
-  await actions.waitFor()
-  for (const [app, url] of [
-    ['Codex', 'codex://new'],
-    ['Claude', 'claude://claude.ai/new'],
-    ['Antigravity', 'antigravity://open'],
-  ]) {
-    const link = actions.getByRole('link', { name: 'Open in ' + app })
-    const target = new URL(await link.getAttribute('href'))
-    assert.equal(target.protocol + '//' + target.host + target.pathname, url)
-    assert.equal(target.searchParams.get(app === 'Claude' ? 'q' : 'prompt'), linked.ref)
-    if (app === 'Codex') assert.equal(target.searchParams.get('path'), root)
+  async function verifyReferenceActions(item, reference) {
+    const trigger = item.getByRole('button', { name: 'Open in app' })
+    const actions = item.locator('.reference-actions')
+    await trigger.press('Enter')
+    await actions.waitFor()
+    for (const [app, url] of [
+      ['Codex', 'codex://new'],
+      ['Claude', 'claude://claude.ai/new'],
+      ['Antigravity', 'antigravity://open'],
+    ]) {
+      const link = actions.getByRole('link', { name: 'Open in ' + app })
+      const target = new URL(await link.getAttribute('href'))
+      assert.equal(target.protocol + '//' + target.host + target.pathname, url)
+      assert.equal(target.searchParams.get(app === 'Claude' ? 'q' : 'prompt'), reference)
+      if (app === 'Codex') assert.equal(target.searchParams.get('path'), root)
+    }
+    await page.keyboard.press('Tab')
+    assert(await actions.getByText('Open in Codex').evaluate((el) => el === document.activeElement))
+    await page.keyboard.press('Escape')
+    await actions.waitFor({ state: 'hidden' })
+    assert(await trigger.evaluate((el) => el === document.activeElement))
+    await page.setViewportSize({ width: 375, height: 680 })
+    await trigger.click()
+    const box = await actions.boundingBox()
+    assert(box.x >= 0 && box.x + box.width <= 375 && box.y >= 0 && box.y + box.height <= 680)
+    await actions.getByText('Copy reference').click()
+    await actions.waitFor({ state: 'hidden' })
+    assert.equal(await page.evaluate(() => navigator.clipboard.readText()), reference)
+    await page.setViewportSize({ width: 1360, height: 830 })
   }
-  await page.keyboard.press('Tab')
-  assert(await actions.getByText('Open in Codex').evaluate((el) => el === document.activeElement))
-  await page.keyboard.press('Escape')
-  await actions.waitFor({ state: 'hidden' })
-  assert(await trigger.evaluate((el) => el === document.activeElement))
-  await page.setViewportSize({ width: 375, height: 680 })
-  await trigger.click()
-  const box = await actions.boundingBox()
-  assert(box.x >= 0 && box.x + box.width <= 375 && box.y >= 0 && box.y + box.height <= 680)
-  await actions.getByText('Copy reference').click()
-  await actions.waitFor({ state: 'hidden' })
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), linked.ref)
-  await page.setViewportSize({ width: 1360, height: 830 })
+  await verifyReferenceActions(linkedCard, linked.ref)
   const editCard = (card) => card.getByRole('button', { name: 'Edit card' }).click()
   await editCard(plainCard)
   await input('Labels').fill('123')
@@ -327,6 +330,7 @@ try {
     assert.equal(await page.locator('dialog[open]').count(), 0)
   }
   await copyNotePath()
+  await verifyReferenceActions(page.locator('.idea'), notePath)
   await shot('inbox-reference')
   await page.locator('nav a[href="#docs/Notes"]').click()
   await copyNotePath()
