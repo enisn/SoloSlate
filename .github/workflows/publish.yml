@@ -38,7 +38,8 @@ jobs:
       - run: npm run test:package
       - name: Rehearse publication on manual runs
         if: github.event_name == 'workflow_dispatch'
-        run: npm publish ./soloslate-*.tgz --access public --dry-run
+        # A rehearsal can use an already published version. Keep registry checks on real releases.
+        run: npm publish ./soloslate-*.tgz --access public --dry-run --offline --cache "$RUNNER_TEMP/rehearsal"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-package
