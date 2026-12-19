@@ -84,6 +84,17 @@ try {
     assert.equal(fs.readFileSync(path.join(cwd, file), 'utf8'), read(file))
   }
   assert.match(cli('check'), /1 boards/)
+  fs.renameSync(path.join(cwd, '.soloslate'), path.join(cwd, 'SoloSlate'))
+  fs.mkdirSync(path.join(cwd, 'Inbox'))
+  fs.writeFileSync(
+    path.join(cwd, 'Inbox', 'Old.md'),
+    '---\nsoloslate: true\ntitle: Old\nstatus: pending\n---\nBody\n',
+  )
+  cli('migrate', '--yes')
+  assert(!fs.existsSync(path.join(cwd, 'SoloSlate')))
+  assert(!fs.existsSync(path.join(cwd, 'Inbox')))
+  assert.match(cli('check'), /1 boards, 0 canvases, 1 notes/)
+  assert.equal(JSON.parse(cli('pending', '--json'))[0].path, '.soloslate/Inbox/Old.md')
   const snapshot = cli('export', 'board', 'project').trim()
   assert.match(fs.readFileSync(snapshot, 'utf8'), /Read-only board snapshot/)
 

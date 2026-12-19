@@ -1,7 +1,6 @@
 import path from 'node:path'
 import { watch } from 'chokidar'
 import { isDoc } from './discovery.js'
-import { stateDir } from './files.js'
 
 // Native notifications in normal operation. On a watch failure keep serving
 // edits from a periodic snapshot, even on mounts without reliable native events.
@@ -42,15 +41,7 @@ export function liveUpdates(root, current, refresh, { create = watch, pollMs = 2
     const rel = path.relative(root, file).split(path.sep).join('/')
     if (!rel) return false
     if (stat?.isFile() && !isDoc(rel) && path.basename(rel) !== '.gitignore') return true
-    const state = current()
-    if (
-      rel === state.inbox ||
-      rel.startsWith(state.inbox + '/') ||
-      rel === stateDir ||
-      rel.startsWith(stateDir + '/')
-    )
-      return false
-    return state.excluded(rel, !!stat?.isDirectory())
+    return current().excluded(rel, !!stat?.isDirectory())
   }
   function start() {
     void watcher?.close()

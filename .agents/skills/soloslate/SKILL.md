@@ -7,6 +7,8 @@ description: Set up SoloSlate in the current project, organize existing planning
 
 Work from the requested project root. Use `soloslate` or `node /path/to/SoloSlate/bin/cli.js` from a built checkout. For a source checkout, run `npm ci` followed by `npm run build` in that checkout. If the project uses the published package through npx, prefix the commands in these guides with `npx` (for example `npx soloslate boards`). A running server is optional. Changes to project files appear in an open browser automatically.
 
+Keep all workspace data inside `.soloslate/`. If a legacy workspace is detected, show `soloslate migrate --dry-run` and ask the owner before migration. Never approve a migration on their behalf without permission. After migration, use the current paths returned by the CLI.
+
 For initial setup, inspect `soloslate boards`, `soloslate canvases` and `soloslate scan Roadmaps`. Run `soloslate init --skill` if requested. This seeds a small board when missing and installs the four project-local skills. Review the seed against the actual roadmap. Preserve user edits and never assume completion from filenames or age.
 
 Load only the relevant sibling guide when needed.
@@ -22,7 +24,7 @@ Load only the relevant sibling guide when needed.
 3. After agreement, preserve the original idea and add steps, dependencies and checks to the same note with `status: planned`. If a canonical plan already covers it, set `plan: docs/path.md` and link that file on the board. Respect existing phase conventions.
 4. Run `soloslate check` and inspect only relevant changes. Report unresolved decisions. Organizing a plan does not authorize implementation, Git changes or publication.
 
-For capture use `soloslate note "Title" "Body"`. The inbox is the first available of Inbox, inbox, Docs/Inbox and docs/inbox. A managed Markdown note has YAML fields `soloslate: true`, `title` and `status` (pending, clarifying, planned or archived). Preserve existing metadata. Never bulk-convert unrelated vault notes.
+For capture use `soloslate note "Title" "Body"`. Always save ideas under `.soloslate/Inbox/`. Keep new workspace plans in `.soloslate/Plans/` and a workspace roadmap in `.soloslate/Roadmap.md`. Reuse existing project documents in place. A managed Markdown note has YAML fields `soloslate: true`, `title` and `status` (pending, clarifying, planned or archived). Preserve existing metadata. Never bulk-convert unrelated vault notes.
 
 ## Side-by-side workspace
 

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import YAML from 'yaml'
-import { stateDir, read, save, slug, locate, digest, relative, check } from './files.js'
+import { stateDir, inbox, read, save, slug, locate, digest, relative, check } from './files.js'
 import { discover, isDoc, summarize } from './discovery.js'
 
 function ideaTitle(body) {
@@ -47,7 +47,7 @@ export function validateBoard(board) {
   }
   return board
 }
-function parseNote(text) {
+export function parseNote(text) {
   const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(text)
   check(match, 'Missing note header')
   const meta = YAML.parse(match[1], { maxAliasCount: 0 })
@@ -61,7 +61,7 @@ function validateNote(note) {
 
   return note
 }
-function writeNote(note) {
+export function writeNote(note) {
   const { body, ...data } = validateNote(note)
   return '---\n' + YAML.stringify(data, { lineWidth: 0 }) + '---\n' + body + '\n'
 }
@@ -84,11 +84,32 @@ function loadManaged(root, dir, ext, parse, warnings) {
   }
   return result
 }
+// Only upgrade byte-identical copies from earlier releases.
+const previousSkills = {
+  soloslate: [
+    '041f794b2e361ae38c3faf54aadf1acee5be1ecbcb941ee32a3ffec5db68c024',
+    'c9bada7906591a71614a91fec61c1f3400de123aa65e0073907c46aac4ce544b',
+  ],
+  'soloslate-kanban': [
+    '74752cbba454fefa777acb0a4367e16bee8f9660de30e584c27eeb6d267892c7',
+    '3d674aa4e169c8cd24b958dd356f1be0ead98f22c87b8684ae791113fd1892c0',
+  ],
+  'soloslate-docs': ['a4fc17998ade2de9ea61c2c1fd6659f890567f9f84b26e6c06f32658f2e4f1e7'],
+  'soloslate-canvas': ['7cb315b9725bec094affbe8b232293d7d8a197924b8cb54ace802dabb576929b'],
+}
+export function skillFiles(root) {
+  return Object.entries(previousSkills).map(([name, versions]) => {
+    const target = '.agents/skills/' + name + '/SKILL.md'
+    const text = fs.readFileSync(new URL('../' + target, import.meta.url), 'utf8')
+    const existing = read(root, target)
+    const custom = existing !== null && existing !== text && !versions.includes(digest(existing))
+    return { target, text, existing, custom }
+  })
+}
+
 export function project(directory) {
   const root = fs.realpathSync(directory),
     cache = new Map()
-  const inbox =
-    ['Inbox', 'inbox', 'Docs/Inbox', 'docs/inbox'].find((d) => fs.existsSync(path.join(root, d))) || 'Inbox'
   function notePath(key) {
     check(relative(key) && !key.includes('/') && key.length < 240, 'Invalid note identifier')
     return inbox + '/' + key + '.md'
@@ -204,25 +225,12 @@ export function project(directory) {
   function installSkill() {
     const targets = [],
       kept = []
-    for (const name of ['soloslate', 'soloslate-docs', 'soloslate-kanban', 'soloslate-canvas']) {
-      const target = '.agents/skills/' + name + '/SKILL.md'
-      const text = fs.readFileSync(new URL('../' + target, import.meta.url), 'utf8')
-      const existing = read(root, target)
-      if (existing === null) save(root, target, text)
-      else if (existing !== text) {
-        // Only upgrade byte-identical copies from earlier releases.
-        const previous = {
-          soloslate: '041f794b2e361ae38c3faf54aadf1acee5be1ecbcb941ee32a3ffec5db68c024',
-          'soloslate-kanban': '74752cbba454fefa777acb0a4367e16bee8f9660de30e584c27eeb6d267892c7',
-        }
-        const revision = digest(existing)
-        if (previous[name] === revision) save(root, target, text, revision)
-        else {
-          kept.push(target)
-          continue
-        }
+    for (const { target, text, existing, custom } of skillFiles(root)) {
+      if (custom) kept.push(target)
+      else {
+        if (existing !== text) save(root, target, text, existing === null ? null : digest(existing))
+        targets.push(target)
       }
-      targets.push(target)
     }
     return { targets, kept }
   }

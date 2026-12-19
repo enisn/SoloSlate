@@ -74,12 +74,12 @@ export const english = {
     ],
   ],
   example:
-    'Before we update the offline plan, what should we clarify about Inbox/Warn before a map expires.md?',
+    'Before we update the offline plan, what should we clarify about .soloslate/Inbox/Warn before a map expires.md?',
   faq: 'Working with your own repo',
   answers: [
     [
       'What changes on disk?',
-      'Browsing leaves your files untouched. A board lives in <code>SoloSlate/Boards/</code> as a Markdown file with columns and links. Diagrams use JSON Canvas in <code>SoloSlate/Canvases/</code>. Notes go in <code>Inbox/</code> or an existing supported inbox. Commit the files you want to share, or ignore your own new files locally.',
+      'Browsing leaves your files untouched. A board lives in <code>.soloslate/Boards/</code> as a Markdown file with columns and links. Diagrams use JSON Canvas in <code>.soloslate/Canvases/</code>. Notes go in <code>.soloslate/Inbox/</code>. Commit selected files or ignore <code>/.soloslate/</code>. On upgrade, review the migration with <code>npx soloslate migrate --dry-run</code> before confirming.',
     ],
     [
       'How do I install the agent skills?',
@@ -87,7 +87,7 @@ export const english = {
     ],
     [
       'Can I use Obsidian too?',
-      'Open your project root as the vault. Both tools can read the same Markdown and JSON Canvas files. Obsidian may hide dot-folders. SoloSlate supports simple wiki links, file and text nodes, and connections. Plugin-specific rendering can differ.',
+      'Open your project root as the vault. Both tools can read the same Markdown and JSON Canvas files. Obsidian may hide dot-folders including <code>.soloslate/</code>. SoloSlate supports simple wiki links, file and text nodes, and connections. Plugin-specific rendering can differ.',
     ],
     [
       'Why is a document missing?',
@@ -177,12 +177,12 @@ export const turkish = {
     ],
   ],
   example:
-    'Çevrimdışı harita planını güncellemeden önce Inbox/Warn before a map expires.md hakkında neleri netleştirelim?',
+    'Çevrimdışı harita planını güncellemeden önce .soloslate/Inbox/Warn before a map expires.md hakkında neleri netleştirelim?',
   faq: 'Kendi projende kullanırken',
   answers: [
     [
       'Diskte neler değişir?',
-      'Belgelere göz atmak dosyalarını değiştirmez. Her pano <code>SoloSlate/Boards/</code> altında sütunları ve bağlantıları içeren bir Markdown dosyasıdır. Diyagramlar <code>SoloSlate/Canvases/</code> altında JSON Canvas biçiminde, notlar <code>Inbox/</code> veya desteklenen mevcut gelen kutusunda saklanır. Paylaşmak istediklerini Git’e ekleyebilir, kişisel dosyalarını yerelde hariç tutabilirsin.',
+      'Belgelere göz atmak dosyalarını değiştirmez. Her pano <code>.soloslate/Boards/</code> altında sütunları ve bağlantıları içeren bir Markdown dosyasıdır. Diyagramlar <code>.soloslate/Canvases/</code> altında JSON Canvas biçiminde, notlar <code>.soloslate/Inbox/</code> altında saklanır. Paylaşmak istediklerini Git’e ekleyebilir veya <code>/.soloslate/</code> klasörünü hariç tutabilirsin. Eski sürümden geçerken <code>npx soloslate migrate --dry-run</code> ile değişiklikleri onaylamadan önce inceleyebilirsin.',
     ],
     [
       'Agent skill’lerini nasıl kurarım?',
@@ -190,7 +190,7 @@ export const turkish = {
     ],
     [
       'Obsidian ile kullanabilir miyim?',
-      'Proje kökünü kasa olarak aç. Her iki uygulama aynı Markdown ve JSON Canvas dosyalarını okur. Obsidian noktayla başlayan klasörleri gizleyebilir. SoloSlate basit wiki bağlantılarını, dosya ve metin düğümlerini ve aralarındaki bağlantıları destekler. Eklentilere özel görünümler farklı olabilir.',
+      'Proje kökünü kasa olarak aç. Her iki uygulama aynı Markdown ve JSON Canvas dosyalarını okur. Obsidian noktayla başlayan <code>.soloslate/</code> gibi klasörleri gizleyebilir. SoloSlate basit wiki bağlantılarını, dosya ve metin düğümlerini ve aralarındaki bağlantıları destekler. Eklentilere özel görünümler farklı olabilir.',
     ],
     [
       'Bir belgem neden görünmüyor?',

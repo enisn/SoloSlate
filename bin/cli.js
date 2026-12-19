@@ -3,12 +3,16 @@ import { parseArgs } from 'node:util'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
+import { createInterface } from 'node:readline'
 import { project } from '../server/project.js'
-import { check } from '../server/files.js'
+import { check, exportsDir, locate, stateDir } from '../server/files.js'
+import { applyMigration, planMigration } from '../server/migration.js'
 import { serve } from '../server/http.js'
 
 const help = `SoloSlate • run from the project directory
   soloslate [serve] [--port 4317] [--no-open]    Start local web app
+  soloslate migrate [--dry-run | --yes]          Move legacy files to .soloslate/
+    --include-note <path>  Import a specific plain legacy inbox note (repeatable)
   soloslate init [--skill]                       Seed a board from existing docs
   soloslate skill                                Install four project skills
   soloslate scan [category]                      List documents grouped by kind
@@ -18,13 +22,76 @@ const help = `SoloSlate • run from the project directory
   soloslate note "Title" ["Body"]                Capture an idea
   soloslate check                                Validate workspace files and links
   soloslate export <board|doc|canvas> <key-or-path> [--format html|pdf|png] [-o file]
-    Defaults to timestamped HTML in the current directory. Never overwrites.
+    Defaults to timestamped HTML in .soloslate/Exports/. Never overwrites.
     --label <label>    Include only matching board cards
     --no-details       Omit card bodies
     --include-doc <project-path>    Embed a linked board or canvas document (repeatable)
     --preview          Print a static HTML preview to stdout (--json for selection summary)
     PDF and PNG require Chrome, Edge or Chromium (CHROMIUM_PATH).
   Add --root <directory> to target another project. Use --json for lists.`
+
+async function migrate(root, cmd, options) {
+  const include = options['include-note'] || []
+  check(
+    cmd === 'migrate' || !(options.yes || options['dry-run'] || include.length),
+    'Migration flags require the migrate command',
+  )
+  check(!(options.yes && options['dry-run']), 'Choose either --yes or --dry-run')
+  const plan = planMigration(root, include)
+  if (!plan) {
+    if (cmd === 'migrate') console.error('No legacy SoloSlate files to migrate.')
+    return
+  }
+  const { changes, moves } = plan
+  console.error('Legacy SoloSlate workspace in ' + root)
+  console.error(
+    'Move ' +
+      moves.size +
+      ' files to ' +
+      stateDir +
+      '/ and update ' +
+      (changes.length - moves.size) +
+      ' related files in place.',
+  )
+  const sources = new Map()
+  for (const file of moves.keys()) {
+    const folder = file.startsWith('SoloSlate/') ? 'SoloSlate' : path.posix.dirname(file)
+    sources.set(folder, (sources.get(folder) || 0) + 1)
+  }
+  if (!options['dry-run'])
+    for (const [folder, count] of sources)
+      console.error(
+        '  ' + folder + '/ → ' + stateDir + (folder === 'SoloSlate' ? '/' : '/Inbox/') + ' (' + count + ')',
+      )
+  for (const { from, to } of changes)
+    if (from === to || options['dry-run']) console.error(from === to ? 'Update ' + from : from + ' → ' + to)
+  if (options['dry-run']) return
+  if (!options.yes) {
+    const retry = 'For the old layout use npx soloslate@0.5.2.'
+    check(
+      process.stdin.isTTY,
+      'Migration requires consent. Review with soloslate migrate --dry-run, then run soloslate migrate --yes. ' +
+        retry,
+    )
+    console.error('Close older servers and pause edits first. Check your Git ignore rules for .soloslate/.')
+    const rl = createInterface({ input: process.stdin, output: process.stderr })
+    let answer
+    try {
+      rl.on('SIGINT', () => rl.close())
+      rl.setPrompt('Migrate to .soloslate/ now? [y/N] ')
+      rl.prompt()
+      for await (const line of rl) {
+        answer = line.trim()
+        break
+      }
+    } finally {
+      rl.close()
+    }
+    check(/^y(es)?$/i.test(answer || ''), 'Migration cancelled. No files changed. ' + retry)
+  }
+  applyMigration(plan)
+  console.error('Migration complete. Run soloslate check to verify links.')
+}
 
 async function main() {
   const {
@@ -43,12 +110,35 @@ async function main() {
       port: { type: 'string' },
       'no-open': { type: 'boolean' },
       skill: { type: 'boolean' },
+      yes: { type: 'boolean' },
+      'dry-run': { type: 'boolean' },
+      'include-note': { type: 'string', multiple: true },
       help: { type: 'boolean', short: 'h' },
       json: { type: 'boolean' },
     },
   })
   if (v.help || cmd === 'help') return console.log(help)
+  check(
+    [
+      'serve',
+      'init',
+      'migrate',
+      'skill',
+      'skills',
+      'scan',
+      'boards',
+      'canvases',
+      'pending',
+      'note',
+      'check',
+      'export',
+    ].includes(cmd),
+    help,
+  )
+  check(cmd !== 'migrate' || !arg, 'Usage: soloslate migrate [--dry-run | --yes] [--include-note <path>]')
   const p = project(v.root || process.cwd())
+  await migrate(p.root, cmd, v)
+  if (cmd === 'migrate') return
   if (cmd === 'export') {
     check(
       body && !extra.length,
@@ -71,7 +161,8 @@ async function main() {
     }
     const { filename, bytes, links } = await exportSnapshot(p, arg, body, format, options)
     for (const link of links) if (!link.available) console.warn('Unavailable reference: ' + link.path)
-    const output = path.resolve(v.output ?? filename)
+    const output =
+      v.output === undefined ? locate(p.root, exportsDir + '/' + filename, true) : path.resolve(v.output)
     fs.writeFileSync(output, bytes, { flag: 'wx', mode: 0o600 })
     return console.log(v.json ? JSON.stringify({ output, format }) : output)
   }
@@ -98,7 +189,9 @@ async function main() {
     return
   }
   if (cmd === 'init')
-    console.log(p.init().existing ? 'Kept existing project board' : 'Created SoloSlate/Boards/project.md')
+    console.log(
+      p.init().existing ? 'Kept existing project board' : 'Created ' + stateDir + '/Boards/project.md',
+    )
   if (cmd === 'skill' || cmd === 'skills' || (cmd === 'init' && v.skill)) {
     const { targets, kept } = p.installSkill()
     for (const file of targets) console.log('Ready ' + file)

@@ -5,7 +5,7 @@ description: Create or update SoloSlate Markdown Kanban boards, resolve copied c
 
 # SoloSlate Kanban
 
-List `soloslate boards --json` and open only the requested file under `SoloSlate/Boards/`. Use a lowercase ASCII slug with hyphens or underscores for a new filename. Reuse the user's column names and order.
+List `soloslate boards --json` and open only the requested file under `.soloslate/Boards/`. Use a lowercase ASCII slug with hyphens or underscores for a new filename. Reuse the user's column names and order.
 
 A copied reference starts with a project-relative board path and a one-based line number, then board, column and card title, then an optional exact document path. Lines change as cards move. Verify the title, path and column before editing. If a reference went stale, locate the card in the same board and clarify duplicates. A request to discuss a card only needs a read.
 

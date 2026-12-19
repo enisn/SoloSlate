@@ -7,7 +7,7 @@ For requests about the workspace, use the matching project skill in `.agents/ski
 - [soloslate-kanban](.agents/skills/soloslate-kanban/SKILL.md) for boards and copied card references
 - [soloslate-canvas](.agents/skills/soloslate-canvas/SKILL.md) for JSON Canvas diagrams
 
-These files also ship with the CLI. Keep the examples consistent with the readers and writers. The workspace is always the invoking directory or explicit `--root`. Keep original documents authoritative.
+These files also ship with the CLI. Keep the examples consistent with the readers and writers. The workspace is always the invoking directory or explicit `--root`. Keep original documents authoritative. All workspace data belongs in `.soloslate/` including Boards, Canvases, Inbox and Plans. The optional guides stay in `.agents/skills/` for discovery.
 
 For code changes, use `npm ci` on a fresh checkout, `npm test` for the server and CLI, and `npm run build` followed by `npm run test:ui` with CHROMIUM_PATH set for browser coverage. Use temporary workspaces for write tests.
 

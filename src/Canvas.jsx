@@ -38,7 +38,7 @@ export function NewCanvas() {
           onChange={(e) => set(e.target.value)}
         />
       </label>
-      <small>Saved as a JSON Canvas file in SoloSlate/Canvases/.</small>
+      <small>Saved as a JSON Canvas file in .soloslate/Canvases/.</small>
     </Dialog>
   )
 }

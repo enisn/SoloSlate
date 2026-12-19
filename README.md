@@ -14,7 +14,7 @@ npx soloslate
 
 SoloSlate opens in your browser. If it stays closed, follow the local URL in the terminal. Press **Ctrl+C** there to stop the server.
 
-![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.5.2/docs/screenshots/board.png)
+![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.6.0/docs/screenshots/board.png)
 
 ## Try it with Trailbook
 
@@ -23,7 +23,7 @@ SoloSlate opens in your browser. If it stays closed, follow the local URL in the
 3. Press **N**, type “Warn before a map expires” and save with **Ctrl+Enter** or **⌘+Enter**. Choose **Plan idea** in the inbox to link it to `docs/Plans/Offline.md`.
 4. Choose **Create canvas**. Use **Add file** for **Saved routes** and **Offline trail maps**, then click the link icon on each node to connect them.
 
-![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.5.2/docs/screenshots/canvas.png)
+![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.6.0/docs/screenshots/canvas.png)
 
 ## Share a snapshot
 
@@ -33,7 +33,7 @@ Open a board, document or canvas, choose **Export snapshot**, review the content
 npx soloslate export board project
 npx soloslate export doc README.md --format pdf
 npx soloslate export board project --label priority/high --no-details -o priorities.png
-npx soloslate export canvas SoloSlate/Canvases/Trailbook.canvas -o map.html
+npx soloslate export canvas .soloslate/Canvases/Trailbook.canvas -o map.html
 ```
 
 HTML keeps board search, label filters, card details and canvas navigation. PDF and PNG creation uses a local Chrome, Edge or Chromium browser. Set `CHROMIUM_PATH` to its executable if needed. The default includes **all saved cards and details**. You can limit a board to the active label or omit card details. Linked documents appear by title or filename unless you explicitly select them for inclusion. Use `--preview --json` to review the selection and `--include-doc path/to/file.md` for each linked document you want to share.
@@ -50,6 +50,8 @@ Run `npx soloslate skill` to install four optional project skills, or `npx solos
 
 ## Files and sharing
 
-Boards live in `SoloSlate/Boards/` as Markdown, diagrams in `SoloSlate/Canvases/` as JSON Canvas, and ideas in `Inbox/` or an existing supported inbox. Commit the files you want to share. For Obsidian, use the project root as your vault. Run `npx soloslate check` to find broken references.
+SoloSlate keeps its workspace in **`.soloslate/`**. Boards use Markdown, diagrams use JSON Canvas, and each idea is a Markdown file in `.soloslate/Inbox/`. The CLI puts exports in `.soloslate/Exports/` unless you choose a path. Optional skills stay in `.agents/skills/` so agents can find them. Commit what you want to share or ignore `/.soloslate/` locally. Obsidian may hide dot-folders.
+
+**Upgrading from 0.5.x or earlier?** Stop older servers and pause edits. Run `npx soloslate@latest migrate --dry-run` to review moves and link updates. On first launch, answer **y** to migrate, or **n** to exit with the files unchanged and keep using `npx soloslate@0.5.2`. Check your Git ignore rules and run `npx soloslate check` after migrating.
 
 [CLI and file formats](https://github.com/enisn/SoloSlate/blob/main/docs/usage.md) · [More examples and FAQ](https://enisn.github.io/SoloSlate/#faq) · [MIT license](https://opensource.org/license/mit)

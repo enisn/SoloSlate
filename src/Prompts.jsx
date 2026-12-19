@@ -22,13 +22,13 @@ export function buildPrompt(action, { name = '', file = '', columns = [] } = {})
       return (
         'Use $soloslate-canvas to create a SoloSlate canvas about ' +
         topic +
-        '. Save a JSON Canvas file in SoloSlate/Canvases/. Connect relevant project files using file nodes, leave space between nodes and run soloslate check.'
+        '. Save a JSON Canvas file in .soloslate/Canvases/. Connect relevant project files using file nodes, leave space between nodes and run soloslate check.'
       )
     case 'createBoard':
       return (
         'Use $soloslate-kanban to create a SoloSlate Markdown board for ' +
         topic +
-        ' in SoloSlate/Boards/. ' +
+        ' in .soloslate/Boards/. ' +
         (columnNames.length ? 'Set the column order to ' + columnNames.map(quote).join(', ') + '. ' : '') +
         (file ? 'Include ' + target + '. ' : '') +
         'Link existing documents by relative path. Keep existing boards intact. Run soloslate check.'

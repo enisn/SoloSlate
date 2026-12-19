@@ -142,7 +142,7 @@ test('labels belong to a board, not the file, and invalid label payloads cannot 
     assert.throws(() => app.board(board(labels), 'broken'), /Invalid card labels/)
   }
   assert.equal(read(root, 'plan.md'), '# Plan')
-  assert.equal(read(root, 'SoloSlate/Boards/broken.md'), null)
+  assert.equal(read(root, '.soloslate/Boards/broken.md'), null)
 })
 test('two boards share a source, survive a reload and reject a stale write', (t) => {
   const { app, root, write } = fixture(t)
@@ -202,7 +202,7 @@ test('an existing JSON Canvas keeps extensions and negative coordinates', (t) =>
 })
 test('malformed files do not block other boards', (t) => {
   const { app, write } = fixture(t)
-  write('SoloSlate/Boards/invalid.md', 'bogus')
+  write('.soloslate/Boards/invalid.md', 'bogus')
   write('outside.canvas', 'not JSON')
   app.init()
   const state = app.snapshot()
@@ -215,7 +215,7 @@ test('reject path traversal, source replacement and symlinked parents', (t) => {
   assert.throws(() => save(root, '../a.md', 'injected'))
   assert.throws(() => app.note({ title: 'B', status: 'pending', body: '' }, '../a'))
   assert.throws(() => app.canvas({ name: '../escape' }))
-  fs.symlinkSync(root, path.join(root, 'SoloSlate'), 'dir')
+  fs.symlinkSync(root, path.join(root, '.soloslate'), 'dir')
   fs.symlinkSync(root, path.join(root, 'Inbox'), 'dir')
   assert.throws(() => app.init())
   assert.throws(() => app.note({ title: 'B', status: 'pending', body: '' }))

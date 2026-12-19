@@ -89,7 +89,7 @@ try {
     ['sync', 'finish'],
   ]
   write(
-    'SoloSlate/Canvases/On the trail.canvas',
+    '.soloslate/Canvases/On the trail.canvas',
     JSON.stringify(
       {
         nodes: [
@@ -130,11 +130,12 @@ try {
   await page.keyboard.press('Control+Enter')
   await page.locator('dialog').waitFor({ state: 'detached' })
   await open('inbox', '.idea')
-  await page.locator('a[href*="Warn"]').waitFor()
+  const savedIdea = page.getByRole('link', { name: 'Warn before a map expires', exact: true })
+  await savedIdea.waitFor()
   await page.emulateMedia({ colorScheme: 'light' })
   await page.locator('.toast').waitFor({ state: 'hidden' })
   await shot('inbox')
-  await page.locator('a[href*="Warn"]').first().click()
+  await savedIdea.click()
   await page.getByRole('button', { name: 'Source', exact: true }).waitFor()
   await page.mouse.move(0, 0)
   await page.getByRole('button', { name: 'Copy reference', exact: true }).waitFor()
@@ -145,7 +146,7 @@ try {
   await shot('canvas')
   const offline = 'docs/Plans/Offline.md'
   write(offline, files[offline].replace('[ ] Save tiles locally', '[x] Save tiles locally'))
-  const idea = app.snapshot().notes.find((n) => n.ref === 'Inbox/Warn before a map expires.md')
+  const idea = app.snapshot().notes.find((n) => n.ref === '.soloslate/Inbox/Warn before a map expires.md')
   app.note({ ...idea.data, status: 'planned', plan: offline }, idea.key, idea.rev)
   if (app.snapshot().warnings.length) throw Error('Invalid example workspace')
   archive('trailbook-complete')

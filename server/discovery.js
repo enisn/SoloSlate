@@ -1,7 +1,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import ignore from 'ignore'
-import { stateDir, read, digest, relative, limit } from './files.js'
+import { stateDir, exportsDir, read, digest, relative, limit } from './files.js'
 
 const skip = new Set([
   '.git',
@@ -91,6 +91,7 @@ export function discover(root, cache = new Map()) {
     found = new Set()
   function excluded(file, isDir = false) {
     if (ignored(file) || !relative(file)) return true
+    if (file === exportsDir || file.startsWith(exportsDir + '/')) return true
     if (file === stateDir || file.startsWith(stateDir + '/')) return false
     const parts = file.split('/')
     for (let i = 0; i < parts.length; i++) {

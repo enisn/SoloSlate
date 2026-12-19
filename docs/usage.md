@@ -19,18 +19,35 @@ Use `npx` before any command below or install once with `npm install -g soloslat
 | `soloslate pending --json` | List pending and clarifying notes |
 | `soloslate check` | Report scan warnings, invalid files and broken project references |
 
+## Upgrade an existing workspace
+
+SoloSlate 0.6.0 stores workspace data under `.soloslate/`. Stop older servers, pause agent edits and back up your work, including untracked files. Review the plan from the project root.
+
+```sh
+npx soloslate@latest migrate --dry-run
+npx soloslate@latest migrate
+npx soloslate@latest check
+```
+
+The first command that encounters legacy files also offers the migration. Answer **y** to proceed. Enter, **n** or Ctrl+C exits without writing. To keep the old layout, use `npx soloslate@0.5.2` before migrating. Noninteractive calls stop until you explicitly run `soloslate migrate --yes`. Running it again after a successful move does nothing.
+
+- The old `SoloSlate/` workspace moves as a unit, including plans and roadmaps. Marked notes from `Inbox/`, `inbox/`, `Docs/Inbox/` and `docs/inbox/` move into `.soloslate/Inbox/`. Other inbox files stay put. To import an additional plain Markdown file as a pending note, add `--include-note "Inbox/My idea.md"` to both migration commands. Repeat for other individual files.
+- The preview lists file moves, affected documents and installed guides. The migration updates references to moved files in board cards, note plans, Markdown links, simple wiki links and canvas nodes. It also updates recognized, unmodified copies of the four skills. Review custom guides, ignored files, bookmarks and plugin-specific links separately. Check for stale links with `soloslate check`.
+- Duplicate names, existing destinations and unsafe paths stop the migration. Resolve the reported conflict and retry. Originals stay in `.soloslate/.migration/` during the move. If interrupted, keep that directory, stop writers and compare the numbered files against the corresponding zero-based entries in `manifest.json` before restoring originals from it or your backup. The CLI refuses a second migration while this directory exists.
+- Review Git status before committing. An old ignore rule for `/SoloSlate/` or `/Inbox/` will not cover `/.soloslate/`. SoloSlate leaves Git and Obsidian settings alone. Other people working in a shared checkout should upgrade before editing again.
+
 ## Export a read-only snapshot
 
 On a board, document or canvas, choose **Export snapshot** and select a format. The web app downloads a file. The CLI works without a running server and prints the output path.
 
 ```sh
 soloslate export board project
-soloslate export board SoloSlate/Boards/project.md --format pdf
+soloslate export board .soloslate/Boards/project.md --format pdf
 soloslate export doc docs/Plans/Offline.md -o offline.html
-soloslate export canvas SoloSlate/Canvases/Routes.canvas -o routes.pdf
+soloslate export canvas .soloslate/Canvases/Routes.canvas -o routes.pdf
 ```
 
-Use the exact project-relative paths from `boards`, `scan` or `canvases`. Boards also accept the filename stem and canvases accept a unique stem. The default is HTML. With `-o` or `--output`, the extension determines the format and must agree with an explicit `--format`. The CLI refuses to overwrite files. Output paths are relative to the invoking directory even with `--root`. Choose a destination outside the project to keep exported HTML out of document discovery.
+Use the exact project-relative paths from `boards`, `scan` or `canvases`. Boards also accept the filename stem and canvases accept a unique stem. The default is HTML. With `-o` or `--output`, the extension determines the format and must agree with an explicit `--format`. The CLI refuses to overwrite files. The CLI defaults to `.soloslate/Exports/` under the selected project. This directory is excluded from discovery. Explicit relative output paths use the invoking directory even with `--root`.
 
 All formats show the capture time in the exporting machine's time zone with its UTC offset. Default filenames include the local date, time and offset, such as `project_2026-12-19_14-32-08+0300.html`. HTML also carries the UTC instant in its metadata. The snapshot has no editing or synchronization controls. Anyone with a copy can still modify the file using other software.
 
@@ -60,16 +77,18 @@ The CLI prints a static HTML preview to stdout with `--preview`. Add `--json` fo
 
 ## What gets written
 
-- `SoloSlate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.
-- `SoloSlate/Canvases/<name>.canvas` holds positions and edges in [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/). Existing canvases elsewhere in the selected directory open in place.
-- `Inbox/<title>.md` holds a note. SoloSlate also detects existing `inbox/`, `Docs/Inbox/` or `docs/inbox/`. It manages only notes with `soloslate: true`, a title, and a status of pending, clarifying, planned or archived. A plan path is optional. Unmarked notes remain ordinary documents.
+- `.soloslate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.
+- `.soloslate/Canvases/<name>.canvas` holds positions and edges in [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/). Existing canvases elsewhere in the selected directory open in place.
+- `.soloslate/Inbox/<title>.md` holds a note. It manages only notes with `soloslate: true`, a title, and a status of pending, clarifying, planned or archived. A plan path is optional. Unmarked notes remain ordinary documents.
 - Files matching `.agents/skills/soloslate*/SKILL.md` contain the optional agent guides. SoloSlate preserves existing customized copies.
 
-Commit the files to share a layout. For personal use, add `/SoloSlate/` and selected new inbox files to `.git/info/exclude` or your project's ignore rules. Avoid ignoring an existing shared inbox. SoloSlate still reads its own workspace files and marked ideas even when ignored. Review content before sharing. No Git command runs automatically.
+Reuse existing plans and roadmaps in place. Keep workspace-specific plans in `.soloslate/Plans/` and a workspace roadmap in `.soloslate/Roadmap.md`.
+
+Commit the files to share a layout. For personal use, add `/.soloslate/` to `.git/info/exclude` or your project’s ignore rules. SoloSlate still reads its own workspace files and marked ideas even when ignored. Review content before sharing. No Git command runs automatically.
 
 ## Interoperability and limits
 
-Use the project root as the vault root for matching links. The **Obsidian** button uses [Obsidian URI](https://obsidian.md/help/uri) and requires a registered local vault. Standard Markdown, simple wiki links, board headings and tasks are portable. Obsidian may hide dot-folders such as `.planning`. SoloSlate indexes eligible files there directly. It leaves vault settings and hidden source paths intact.
+Use the project root as the vault root for matching links. The **Obsidian** button uses [Obsidian URI](https://obsidian.md/help/uri) and requires a registered local vault. Standard Markdown, simple wiki links, board headings and tasks are portable. Obsidian may hide dot-folders such as `.soloslate/` and `.planning/`. SoloSlate indexes eligible files there directly. It leaves vault settings and hidden source paths intact.
 
 The diagram editor focuses on text and file nodes. Custom Obsidian plugins, query blocks, transclusion, advanced canvas styles and per-plugin board settings are outside the supported subset. Edit ordinary documents in your editor. HTML previews are sanitized, and Markdown previews omit remote assets and embedded HTML. The reader handles common project-relative links and unambiguous wiki names. It does not implement heading jumps, full-text indexing or automatic rename tracking.
 

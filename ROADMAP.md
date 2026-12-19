@@ -41,7 +41,7 @@ Exit check — link one document from two boards, reorder one, restart and confi
 Exit check — capture an idea, find it with the CLI, clarify it in chat, create a plan and observe the new reference in the live browser. Repeat initialization without overwriting a curated board.
 
 ### 4. Obsidian and diagrams
-- [x] Keep user-facing data in visible folders. Open notes through the Obsidian URI handler and resolve common Markdown and wiki links. Leave vault configuration alone.
+- [x] Keep all workspace data in `.soloslate/` with a consent-based migration from the original visible folders. Open notes through the Obsidian URI handler and resolve common Markdown and wiki links. Leave vault configuration alone.
 - [x] Discover existing JSON Canvas files. Create, position, edit and connect text and file nodes. Save coordinates and links without embedding document bodies.
 - [x] Render static HTML through an allowlist. Keep scripts, resource loads and interactive forms out of previews.
 

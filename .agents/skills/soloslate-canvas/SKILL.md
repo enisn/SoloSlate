@@ -5,7 +5,7 @@ description: Read, draw or update SoloSlate and Obsidian JSON Canvas diagrams. U
 
 # SoloSlate Canvas
 
-Run `soloslate canvases --json` to find the intended diagram. Open that .canvas file as JSON. For a large file, filter nodes by id, text or file before reading their neighboring edges. Update the existing file in place. New diagrams normally go in `SoloSlate/Canvases/<name>.canvas`.
+Run `soloslate canvases --json` to find the intended diagram. Open that .canvas file as JSON. For a large file, filter nodes by id, text or file before reading their neighboring edges. Update the existing file in place. New diagrams normally go in `.soloslate/Canvases/<name>.canvas`.
 
 ```json
 {

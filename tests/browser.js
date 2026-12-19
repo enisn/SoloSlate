@@ -12,6 +12,7 @@ const write = (file, text) => {
   fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
   fs.writeFileSync(path.join(root, file), text)
 }
+write('.gitignore', '/.soloslate/\n')
 write('README.md', '# Field notebook\n\n[[Docs/Plans/Search.md|Read plan]]')
 write(
   'Docs/Plans/Search.md',
@@ -160,7 +161,7 @@ try {
     const ref = await page.evaluate(() => navigator.clipboard.readText())
     const [location] = ref.split('\n')
     const [file, line] = location.split(':')
-    assert.equal(file, 'SoloSlate/Boards/project.md')
+    assert.equal(file, '.soloslate/Boards/project.md')
     return { ref, source: fs.readFileSync(path.join(root, file), 'utf8').split('\n')[Number(line) - 1] }
   }
   const plain = await copied(page.locator('.card').filter({ hasText: 'Review priorities' }))
@@ -301,7 +302,7 @@ try {
   await verifyPromptActions()
   assert.match(
     await page.evaluate(() => navigator.clipboard.readText()),
-    /soloslate-kanban.*Research.*Backlog/,
+    /soloslate-kanban.*Research.*\.soloslate\/Boards.*Backlog/,
   )
   assert.equal(app.snapshot().boards.length, 1)
   await click('Create board')
@@ -333,7 +334,7 @@ try {
   assert.equal(app.snapshot().notes[0].data.body, 'Kış fikri\nReview the ice conditions')
   await page.locator('a[href="#inbox"]').click()
   const notePath = app.snapshot().notes[0].ref
-  assert.equal(notePath, 'Inbox/Kış fikri.md')
+  assert.equal(notePath, '.soloslate/Inbox/Kış fikri.md')
   async function copyNotePath() {
     const here = page.url()
     await page.evaluate(() => navigator.clipboard.writeText('previous clipboard'))
@@ -399,7 +400,10 @@ try {
   await input('Canvas name').fill('Field map')
   await click('Copy prompt')
   await verifyPromptActions()
-  assert.match(await page.evaluate(() => navigator.clipboard.readText()), /soloslate-canvas.*Field map/)
+  assert.match(
+    await page.evaluate(() => navigator.clipboard.readText()),
+    /soloslate-canvas.*Field map.*\.soloslate\/Canvases/,
+  )
   await page.locator('dialog').getByRole('button', { name: 'Create canvas' }).click()
   await click('Add text')
   await input('Text').fill('New idea')
@@ -441,7 +445,7 @@ try {
   await verifyPromptActions()
   assert(
     (await page.evaluate(() => navigator.clipboard.readText())).includes(
-      'SoloSlate/Canvases/Field map.canvas',
+      '.soloslate/Canvases/Field map.canvas',
     ),
   )
   await page.keyboard.press('Escape')

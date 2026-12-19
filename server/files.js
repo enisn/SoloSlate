@@ -4,7 +4,9 @@ import { createHash, randomUUID } from 'node:crypto'
 import pkg from '../package.json' with { type: 'json' }
 
 export const app = pkg.name,
-  stateDir = 'SoloSlate'
+  stateDir = '.soloslate',
+  inbox = stateDir + '/Inbox',
+  exportsDir = stateDir + '/Exports'
 export const limit = 2 * 1024 * 1024
 export const digest = (text) => createHash('sha256').update(text).digest('hex')
 export function check(ok, message, status = 400) {

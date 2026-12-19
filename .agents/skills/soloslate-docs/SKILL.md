@@ -17,8 +17,8 @@ Run commands from the workspace root. Start with `soloslate scan Roadmaps`, `sol
 | Agents | AGENTS.md, CLAUDE.md, .agents/, .ai/ |
 | Tasks | TODO.md, TASKS.md or BACKLOG.md |
 
-Keep the authoritative file in place. Use a board or canvas reference for visibility across views. Use an existing project convention for genuinely new material. Give Markdown a descriptive first H1. Checklist syntax supplies progress. Use relative links or simple Obsidian wiki links. Avoid inline scripts, embeds and queries in previews.
+Keep the authoritative file in place. Use a board or canvas reference for visibility across views. Create new SoloSlate plans in `.soloslate/Plans/` and a new workspace roadmap in `.soloslate/Roadmap.md` only if no existing source covers them. Give Markdown a descriptive first H1. Checklist syntax supplies progress. Use relative links or simple Obsidian wiki links. Avoid inline scripts, embeds and queries in previews.
 
-If a source is missing, verify root, extension (.md, .mdx, .markdown, .txt, .html, .htm), case, nested ignore rules, size (2 MiB maximum), symlinks and generated or excluded directories. Check `soloslate check`. Boards and .canvas files have dedicated views. A board belongs in SoloSlate/Boards. Respect intentional excludes. Explain the specific obstacle before changing project ignore policy or paths.
+If a source is missing, verify root, extension (.md, .mdx, .markdown, .txt, .html, .htm), case, nested ignore rules, size (2 MiB maximum), symlinks and generated or excluded directories. Check `soloslate check`. Boards and .canvas files have dedicated views. A board belongs in .soloslate/Boards. Respect intentional excludes. Explain the specific obstacle before changing project ignore policy or paths.
 
 Confirm visibility with a fresh scan. A running UI receives filesystem updates directly. Do not create a mirror or derived index in the repository.
