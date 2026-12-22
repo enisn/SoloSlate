@@ -354,7 +354,7 @@ h1 {
   overflow-wrap: anywhere;
 }
 h1 small,
-.lane small {
+.lane header small {
   display: inline-block;
   font-size: 12px;
   letter-spacing: 0;
@@ -567,8 +567,7 @@ progress {
   flex-direction: column;
   padding: 18px;
 }
-.idea p,
-.card p {
+.idea > p {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   display: -webkit-box;
@@ -578,7 +577,7 @@ progress {
   font-size: 13px;
   line-height: 1.6;
 }
-.idea .row:last-child {
+.idea > .row:last-child {
   margin-top: auto;
   padding-top: 20px;
   justify-content: space-between;
@@ -631,7 +630,7 @@ progress {
   height: 9px;
   flex-shrink: 0;
 }
-.lane small {
+.lane header small {
   padding: 1px 6px;
   background: #e6e9f2;
 }
@@ -981,6 +980,84 @@ pre {
 .markdown input {
   accent-color: var(--accent);
 }
+.card.editing {
+  cursor: auto;
+  border-color: var(--accent);
+  scroll-margin: 8px;
+}
+.lane:has(.editing) {
+  flex-basis: min(370px, 85vw);
+}
+.inline-editor .fields {
+  padding: 0;
+  min-width: 0;
+  gap: 12px;
+}
+.edit-actions {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 5px 0;
+  background: var(--panel, white);
+}
+.reader .edit-actions {
+  background: var(--reader-bg, white);
+}
+.edit-actions .warning {
+  margin: 8px 0 0;
+  overflow-wrap: anywhere;
+}
+.format-bar {
+  gap: 2px;
+  margin-bottom: 5px;
+  font-size: 13px;
+}
+.format-bar strong {
+  margin-right: 6px;
+  font-weight: 550;
+}
+.format-bar button {
+  min-height: 32px;
+  padding: 5px;
+}
+.markdown-field {
+  container-type: inline-size;
+}
+@container (width < 300px) {
+  .format-bar .plain svg {
+    display: none;
+  }
+}
+.markdown-field textarea {
+  width: 100%;
+  vertical-align: top;
+  font-family: ui-monospace, monospace;
+}
+.reader .markdown-field textarea {
+  min-height: 50dvh;
+  padding: 16px;
+  line-height: 1.7;
+}
+.draft-preview {
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  min-height: 8em;
+  overflow: auto;
+}
+.card-body {
+  padding: 0;
+  font-size: 13px;
+  max-height: 10em;
+  overflow: auto;
+}
+.card .markdown :is(h1, h2, h3, h4, ul, ol, blockquote, p, pre, table) {
+  margin: 0.3em 0;
+  font-size: inherit;
+}
+.card .markdown :is(ul, ol) {
+  padding-left: 1.4em;
+}
 .viewport {
   position: relative;
   flex: 1;
@@ -1014,6 +1091,15 @@ pre {
   width: 1px;
   height: 1px;
 }
+.wire-targets {
+  fill: none;
+  stroke: transparent;
+  pointer-events: stroke;
+  cursor: text;
+}
+.wire-targets path:hover {
+  stroke: color-mix(in srgb, var(--accent) 13%, transparent);
+}
 .node {
   position: absolute;
   overflow: auto;
@@ -1023,9 +1109,209 @@ pre {
   background: #fff;
   box-shadow: 0 4px 14px #17154c0a;
 }
+.world .node {
+  overflow: visible;
+  isolation: isolate;
+  --grip-offset: -1px;
+}
+.world .node.colored {
+  --grip-offset: -4px;
+}
+.world .node.group.colored {
+  --grip-offset: -3px;
+}
+.node-content {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: inherit;
+  overflow: auto;
+}
+.resize-handle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: nwse-resize;
+  /* At overview zoom the corners still need to leave room for the header buttons. */
+  transform: translate(var(--shift-x), var(--shift-y)) scale(min(2, var(--grip-scale)));
+}
+.resize-handle[data-corner^='n'] {
+  top: var(--grip-offset);
+  --shift-y: -50%;
+}
+.node.file:not(.colored) :is([data-corner^='n'], [data-side='top']) {
+  top: -3px;
+}
+.resize-handle[data-corner^='s'] {
+  bottom: var(--grip-offset);
+  --shift-y: 50%;
+}
+.resize-handle[data-corner$='w'] {
+  left: var(--grip-offset);
+  --shift-x: -50%;
+}
+.resize-handle[data-corner$='e'] {
+  right: var(--grip-offset);
+  --shift-x: 50%;
+}
+.resize-handle:is([data-corner='ne'], [data-corner='sw']) {
+  cursor: nesw-resize;
+}
+.resize-handle::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 3px;
+  background: var(--panel, white);
+  border: 2px solid var(--accent);
+  opacity: 0;
+}
+.node:is(:hover, :focus-within, [data-size]) .resize-handle::after {
+  opacity: 1;
+}
+.resize-handle:is(:hover, :active)::after {
+  background: var(--accent);
+}
+.connection-handle {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  cursor: crosshair;
+  pointer-events: auto;
+  touch-action: none;
+}
+.connection-handle:is([data-side='left'], [data-side='right']) {
+  inset-block: 14px;
+  width: 10px;
+}
+.connection-handle:is([data-side='top'], [data-side='bottom']) {
+  inset-inline: 14px;
+  height: 10px;
+}
+.connection-handle[data-side='left'] {
+  left: var(--grip-offset);
+  transform: translateX(-50%);
+}
+.connection-handle[data-side='right'] {
+  right: var(--grip-offset);
+  transform: translateX(50%);
+}
+.connection-handle[data-side='top'] {
+  top: var(--grip-offset);
+  transform: translateY(-50%);
+}
+.connection-handle[data-side='bottom'] {
+  bottom: var(--grip-offset);
+  transform: translateY(50%);
+}
+.connection-handle::before,
+.connection-handle::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  transform: scale(min(2, var(--grip-scale)));
+}
+.connection-handle::before {
+  width: 24px;
+  height: 24px;
+}
+.connection-handle::after {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--panel, white);
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+  opacity: 0;
+}
+.node:is(:hover, :focus-within, [data-connected-side]) .connection-handle::after {
+  opacity: 1;
+}
+.connection-handle:hover::after,
+.node[data-connected-side='top'] [data-side='top']::after,
+.node[data-connected-side='bottom'] [data-side='bottom']::after,
+.node[data-connected-side='left'] [data-side='left']::after,
+.node[data-connected-side='right'] [data-side='right']::after {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 0 6px color-mix(in srgb, var(--accent) 24%, transparent);
+}
+.node[data-connected-side] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.linking .resize-handle,
+.node[data-size] .connection-handle {
+  display: none;
+}
+@media (hover: none), (pointer: coarse) {
+  .resize-handle,
+  .connection-handle::before {
+    width: 32px;
+    height: 32px;
+  }
+  .resize-handle::after,
+  .connection-handle::after {
+    opacity: 1;
+  }
+}
+.node[data-size]::after {
+  content: attr(data-size);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--grip-scale));
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--panel, white);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .node header {
   margin-bottom: 6px;
   color: #83889d;
+}
+.node-body {
+  padding: 0;
+  font-size: inherit;
+  line-height: inherit;
+  white-space: normal;
+}
+.node-body :is(h1, h2, h3, h4, ul, ol, blockquote, p, pre, table) {
+  margin: 0 0 0.5em;
+}
+.node-body :is(ul, ol) {
+  padding-left: 1.4em;
+}
+.node-body :is(h1, h2, h3) {
+  font-size: 1.15em;
+}
+.node-body p {
+  white-space: pre-wrap;
+}
+.node.text.editing {
+  --editor-width: min(410px, 100% - 16px);
+  --editor-height: min(300px, 100% - 16px);
+  width: var(--editor-width);
+  height: var(--editor-height);
+  left: clamp(8px, var(--node-x), 100% - var(--editor-width) - 8px);
+  top: clamp(8px, var(--node-y), 100% - var(--editor-height) - 8px);
+  z-index: 2;
+  cursor: auto;
+  white-space: normal;
+  user-select: text;
+  overscroll-behavior: contain;
+}
+.node.editing .edit-actions {
+  background: var(--panel, white);
+}
+.node.editing.colored .edit-actions {
+  background: color-mix(in srgb, var(--node-color) 12%, var(--panel, white));
 }
 .node.file {
   border-top: 3px solid #7464e1;
@@ -1060,13 +1346,72 @@ pre {
   left: 16px;
   padding: 4px;
   font-size: 12px;
+  gap: 4px;
+  cursor: default;
+}
+.zoom .icon {
+  min-width: 32px;
+  min-height: 32px;
+}
+.zoom .icon:nth-child(2) {
+  margin-right: 6px;
 }
 .edge {
-  padding: 4px;
+  width: max-content;
   transform: translate(-50%, -50%);
-  border: 1px solid #c5bffa;
-  color: #675ac9;
-  font-size: 12px;
+  background: var(--panel, white);
+  gap: 0;
+}
+.edge-label {
+  padding: 5px 7px;
+  color: var(--ink);
+  border-color: var(--line);
+  max-width: 24em;
+  max-height: 6.5em;
+  overflow: hidden;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.edge-label svg {
+  color: var(--accent);
+}
+.edge-remove {
+  position: absolute;
+  left: 100%;
+  background: var(--panel, white);
+  border-color: var(--line);
+}
+@media (hover: hover) and (pointer: fine) {
+  .edge:not(:hover, :focus-within) .edge-remove {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+.edge-editor {
+  position: absolute;
+  z-index: 3;
+  width: min(320px, 100% - 16px);
+  left: clamp(min(168px, 50%), var(--label-x), max(50%, 100% - 168px));
+  top: clamp(40px, var(--label-y), 100% - 40px);
+  transform: translate(-50%, -50%);
+  padding: 8px;
+  background: var(--panel, white);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: 0 6px 24px #10142726;
+  cursor: auto;
+  user-select: text;
+}
+.edge-editor input {
+  flex: 1;
+  padding: 7px;
+}
+.edge-editor .icon {
+  width: 34px;
+  height: 34px;
+}
+.edge-editor .warning {
+  margin: 8px 0 0;
 }
 .connect {
   top: 12px;
@@ -1206,10 +1551,6 @@ pre {
   color: #097969;
   font-weight: 600;
 }
-.edge {
-  max-width: none;
-  min-width: 22px;
-}
 .card .row {
   flex-wrap: wrap;
 }
@@ -1230,10 +1571,6 @@ pre {
 .node.text,
 .node.file {
   border-radius: 10px;
-}
-.edge:hover {
-  background: #fff0f2;
-  color: #992635;
 }
 @media (max-width: 560px) {
   .heading .row {
@@ -1261,6 +1598,7 @@ pre {
   }
 }
 :root[data-theme='dark'] {
+  --reader-bg: #14161d;
   color-scheme: dark;
   --ink: #edf0fa;
   --line: #303441;
@@ -1312,7 +1650,7 @@ pre {
     background: #312d51;
     color: #c5bfff;
   }
-  & :is(h1 small, .lane small, kbd) {
+  & :is(h1 small, .lane header small, kbd) {
     color: #c0c6d6;
     background: var(--badge);
   }
@@ -1402,13 +1740,6 @@ pre {
   }
   & .node.group {
     background: #6255a833;
-  }
-  & .edge {
-    color: var(--accent);
-  }
-  & .edge:hover {
-    background: #4a2936;
-    color: #ff92aa;
   }
 }
 
@@ -1517,4 +1848,93 @@ form > .handoff {
   content: '';
   flex: 1;
   border-top: 1px solid var(--line);
+}
+
+.canvas-tools {
+  padding: 0;
+  margin: 0 0 8px;
+  border: none;
+  min-width: 0;
+  justify-content: space-between;
+  white-space: nowrap;
+}
+.canvas-actions {
+  min-width: 0;
+  overflow-x: auto;
+  gap: 5px;
+  padding: 3px;
+}
+.canvas-tools :is(button,select,input) {
+  padding: 5px 9px;
+  height: 34px;
+  font-size: 13px;
+  flex: none;
+  outline-offset: -2px;
+}
+.canvas-tools input[type=color] {
+  width: 36px;
+  padding: 2px;
+  cursor: pointer;
+}
+.canvas-tools [aria-pressed=true] {
+  background: var(--soft);
+  color: var(--accent);
+}
+.world [data-selected] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.selection-box {
+  position: absolute;
+  z-index: 4;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  border: 1px dashed var(--accent);
+  pointer-events: none;
+}
+.node .group-name {
+  max-width: calc(100% - 112px);
+  display:block;
+  text-overflow:ellipsis;
+  overflow:hidden;
+  white-space:nowrap;
+  font-weight: 650;
+  padding: 3px;
+}
+.wire-targets path[data-active] {
+  stroke: color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.wire-end {
+  position: absolute;
+  z-index: 3;
+  width: 17px;
+  height: 17px;
+  background: var(--panel,white);
+  border: 3px solid var(--accent);
+  border-radius: 50%;
+  transform: translate(-50%,-50%) scale(var(--grip-scale));
+  cursor: crosshair;
+  touch-action: none;
+}
+.linking .wire-end {
+  pointer-events: none;
+}
+.edge-options {
+  position: absolute;
+  right: 100%;
+  border-color: var(--line);
+  background: var(--panel,white);
+  letter-spacing:1px;
+}
+@media (hover:hover) and (pointer:fine) {
+  .edge:not(:hover,:focus-within) .edge-options {
+    opacity:0;
+    pointer-events:none;
+  }
+}
+[data-readonly] :is(.node header button:not(.group-name),.edge-options,.edge-remove,.edge-label:has(svg)) {
+  display:none;
+}
+[data-readonly] :is(.edge-label,.group-name) {
+  opacity:1;
+  cursor:default;
 }

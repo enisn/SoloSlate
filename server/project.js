@@ -178,6 +178,16 @@ export function project(directory) {
     const rev = save(root, boardsDir + '/' + key + '.md', boardText(data), revision)
     return { key, rev }
   }
+  function updateDocument(text, key, revision) {
+    check(typeof text === 'string' && !text.includes('\0'), 'Expected Markdown text')
+    check(relative(key) && /\.(md|markdown|mdx)$/i.test(key), 'Expected a Markdown document')
+    const { docs, notes } = snapshot()
+    const doc = docs.find((d) => d.path === key)
+    check(doc, 'Document missing or excluded', 404)
+    check(!notes.some((n) => n.ref === key), 'Edit this document as an inbox note')
+    check(doc.rev === revision, 'File changed on disk. Reload before saving. Your edits are still here.', 409)
+    return { rev: save(root, key, text, revision, { preserveMode: true }) }
+  }
   function init() {
     const file = boardsDir + '/project.md'
     if (read(root, file) !== null) return { key: 'project', existing: true }
@@ -247,5 +257,5 @@ export function project(directory) {
     }
     return { targets, kept }
   }
-  return { root, snapshot, board, init, note, canvas, installSkill }
+  return { root, snapshot, board, updateDocument, init, note, canvas, installSkill }
 }

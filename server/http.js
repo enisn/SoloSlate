@@ -90,6 +90,7 @@ export async function serve(project, port = 0) {
         }
         let result
         if (route === '/api/boards') result = project.board(data, key, rev)
+        else if (route === '/api/document') result = project.updateDocument(data, key, rev)
         else if (route === '/api/canvases') result = project.canvas(data, key, rev)
         else if (route === '/api/notes') result = project.note(data, key, rev)
         else if (route === '/api/init') result = project.init()

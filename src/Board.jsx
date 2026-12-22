@@ -1,5 +1,6 @@
 import { distinctLabels, labelKey, validLabel } from '../server/labels.js'
 import { AskAgent, Prompt } from './Prompts'
+import { InlineEditor, MarkdownBody, MarkdownField } from './Markdown'
 import React, { useState, useRef } from 'react'
 import { Plus, Settings2, ArrowUp, ArrowDown, Trash2, SquarePen, Link2, X } from 'lucide-react'
 import {
@@ -176,7 +177,8 @@ function LabelField({ board, value, onChange }) {
   )
 }
 
-export function CardEditor({ board, ci = 0, index, source, initialLabel }) {
+export function CardEditor({ board, ci = 0, index, source, initialLabel, onClose }) {
+  const Form = onClose ? InlineEditor : Dialog
   const { state } = useProject()
   const [target, setTarget] = useState(board || state.boards[0])
   const card = board?.data.columns[ci].cards[index]
@@ -197,7 +199,7 @@ export function CardEditor({ board, ci = 0, index, source, initialLabel }) {
     if (!remove) {
       if (linking && data.columns.some((c) => c.cards.some((k) => k.ref === ref)))
         throw Error('This document is already on the board.')
-      const next = linking ? { ...card, ref } : { ...card, title: title.trim(), body }
+      const next = linking ? { ...card, ref, body } : { ...card, title: title.trim(), body }
       const cards = data.columns[column].cards
       const names = labelNames(labels)
       if (!names.every(validLabel))
@@ -210,10 +212,12 @@ export function CardEditor({ board, ci = 0, index, source, initialLabel }) {
       cards.splice(pos === -1 ? cards.length : pos, 0, next)
     }
     await persist(target, data)
-    return () => go('board', target.key)
+    if (!onClose) return () => go('board', target.key)
   }
   return (
-    <Dialog
+    <Form
+      onClose={onClose}
+      stale={card && state.boards.find((b) => b.key === board.key)?.rev !== board.rev}
       title={remove ? 'Remove card?' : card ? 'Edit card' : source ? 'Add to board' : 'New card'}
       save={save}
       submit={remove ? 'Remove card' : card ? 'Save changes' : 'Add card'}
@@ -253,24 +257,19 @@ export function CardEditor({ board, ci = 0, index, source, initialLabel }) {
           ) : linking ? (
             <DocumentSelect value={ref} setValue={setRef} />
           ) : (
-            <>
-              <label>
-                Title
-                <input
-                  data-focus
-                  required
-                  maxLength={240}
-                  placeholder="What needs doing?"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                />
-              </label>
-              <label>
-                Details
-                <textarea rows={4} value={body} onChange={(e) => setBody(e.target.value)} />
-              </label>
-            </>
+            <label>
+              Title
+              <input
+                data-focus
+                required
+                maxLength={240}
+                placeholder="What needs doing?"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </label>
           )}
+          {!source && <MarkdownField value={body} onChange={setBody} />}
           {!board && (
             <label>
               Board
@@ -327,12 +326,15 @@ export function CardEditor({ board, ci = 0, index, source, initialLabel }) {
           </div>
         </>
       )}
-    </Dialog>
+    </Form>
   )
 }
-export function Board({ board }) {
+export function Board({ board: current }) {
   const { state, setModal, report, refresh } = useProject()
   const drag = useRef(null)
+  const [editing, setEditing] = useState(null)
+  // Keep card positions stable while the file watcher refreshes the project.
+  const board = editing?.board || current
   const [marker, mark] = useState('')
   const [filter, setFilter] = useState(() => history.state?.returnTo?.filter || '')
   const documentLink = useDocumentLink({ filter })
@@ -350,11 +352,11 @@ export function Board({ board }) {
     mark('')
   }
   async function drop(event, column, index) {
+    if (!drag.current) return
     event.preventDefault()
     event.stopPropagation()
     const origin = drag.current
     stop()
-    if (!origin) return
     const data = structuredClone(origin.board.data)
     const [card] = data.columns[origin.column].cards.splice(origin.index, 1)
     const target = data.columns[column]?.cards
@@ -385,14 +387,8 @@ export function Board({ board }) {
     return [board.ref + ':' + card.line, heading, card.ref].filter(Boolean).join('\n')
   }
   function edit(ci, index) {
-    setModal(
-      <CardEditor
-        board={board}
-        ci={ci}
-        index={index}
-        initialLabel={index === undefined ? selected : undefined}
-      />,
-    )
+    if (index === undefined) setModal(<CardEditor board={board} ci={ci} initialLabel={selected} />)
+    else setEditing({ board, ci, index })
   }
   return (
     <section className="board-page">
@@ -405,6 +401,7 @@ export function Board({ board }) {
           {labels.length > 0 && (
             <select
               aria-label="Filter by label"
+              disabled={!!editing}
               className="label-filter"
               value={selected ? filter : ''}
               onChange={(e) => changeFilter(e.target.value)}
@@ -420,7 +417,7 @@ export function Board({ board }) {
           <AskAgent action="board" file={board.ref} />
           <Obsidian file={board.ref} />
           <ExportSnapshot type="board" itemKey={board.key} file={board.ref} activeLabel={selected} />
-          <button onClick={() => setModal(<BoardEditor board={board} />)}>
+          <button disabled={!!editing} onClick={() => setModal(<BoardEditor board={board} />)}>
             <Settings2 /> Board settings
           </button>
         </div>
@@ -433,18 +430,29 @@ export function Board({ board }) {
               <h3>{name}</h3>
               <small>{selected ? cards.filter(matches).length + '/' + cards.length : cards.length}</small>
               <span className="grow" />
-              <button className="icon" aria-label={'New card in ' + name} onClick={() => edit(ci)}>
+              <button
+                disabled={!!editing}
+                className="icon"
+                aria-label={'New card in ' + name}
+                onClick={() => edit(ci)}
+              >
                 <Plus />
               </button>
             </header>
             {cards.map((card, i) => {
               if (!matches(card)) return null
+              if (editing?.ci === ci && editing.index === i)
+                return (
+                  <article key={i} className="card editing">
+                    <CardEditor {...editing} onClose={() => setEditing(null)} />
+                  </article>
+                )
               const doc = state.docs.find((d) => d.path === card.ref)
               return (
                 <article
                   className={'card ' + (marker === ci + '/' + i ? 'drop' : '')}
                   key={i}
-                  draggable
+                  draggable={!editing}
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/plain', card.ref || card.title)
                     drag.current = { board, column: ci, index: i }
@@ -456,11 +464,14 @@ export function Board({ board }) {
                     {card.checked && <span className="complete">✓ Done</span>}
                     <Tag kind={doc?.category || (card.ref ? 'Missing' : 'Card')} />
                     <span className="grow" />
-                    <ReferenceActions
-                      text={cardReference(card, name, doc)}
-                      message="Card reference copied"
-                    />
-                    <button aria-label="Edit card" className="icon" onClick={() => edit(ci, i)}>
+                    <ReferenceActions text={cardReference(card, name, doc)} message="Card reference copied" />
+                    <button
+                      data-edit
+                      disabled={!!editing}
+                      aria-label="Edit card"
+                      className="icon"
+                      onClick={() => edit(ci, i)}
+                    >
                       <SquarePen size={15} />
                     </button>
                   </div>
@@ -469,11 +480,15 @@ export function Board({ board }) {
                       {doc.title}
                     </a>
                   ) : (
-                    <button className="title" onClick={() => edit(ci, i)}>
+                    <button disabled={!!editing} className="title" onClick={() => edit(ci, i)}>
                       {card.title || 'Missing document'}
                     </button>
                   )}
-                  {card.body && <p>{card.body}</p>}
+                  {card.body && (
+                    <div className="markdown card-body">
+                      <MarkdownBody file={board.ref} text={card.body} />
+                    </div>
+                  )}
                   {!!card.labels?.length && (
                     <div className="label-list">
                       {card.labels.map((name) => (
@@ -482,6 +497,7 @@ export function Board({ board }) {
                           key={name}
                           className="plain tag card-label"
                           aria-label={'Filter by #' + name}
+                          disabled={!!editing}
                           aria-pressed={filter === labelKey(name)}
                           onClick={() => changeFilter(filter === labelKey(name) ? '' : labelKey(name))}
                         >
@@ -502,6 +518,7 @@ export function Board({ board }) {
             })}
             <button
               className={'plain add ' + (marker === ci + '/' + cards.length ? 'drop' : '')}
+              disabled={!!editing}
               onClick={() => edit(ci)}
             >
               <Plus /> Add card

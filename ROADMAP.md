@@ -43,6 +43,9 @@ Exit check — capture an idea, find it with the CLI, clarify it in chat, create
 ### 4. Obsidian and diagrams
 - [x] Keep all workspace data in `.soloslate/` with a consent-based migration from the original visible folders. Open notes through the Obsidian URI handler and resolve common Markdown and wiki links. Leave vault configuration alone.
 - [x] Discover existing JSON Canvas files. Create, position, edit and connect text and file nodes. Save coordinates and links without embedding document bodies.
+- [x] Resize nodes from all four corners and update connections while dragging.
+- [x] Edit connection labels, colors, direction and endpoints. Drag to blank space to create a linked Markdown card.
+- [x] Select, duplicate, group, align and space nodes. Snap to the grid or other cards, zoom to selection, lock editing and undo changes.
 - [x] Render static HTML through an allowlist. Keep scripts, resource loads and interactive forms out of previews.
 
 Exit check — drag a node, link it to an existing document, reload, and confirm positions and connections. Reject invalid edges without overwriting the source.
@@ -59,7 +62,7 @@ Exit check — a large project can customize categorization and repair renamed s
 
 ## Milestone 3 • Planning across documents
 
-Add section links, dependencies, phase ordering and an optional timeline for explicit dates. Support reusable board templates and an editable project overview. Extend JSON Canvas with named edges, groups, custom colors, resizing handles and support for nested vaults.
+Add section links, dependencies, phase ordering and an optional timeline for explicit dates. Support reusable board templates and an editable project overview. Extend JSON Canvas with named edges, groups, custom colors and support for nested vaults.
 
 Exit check — connect a spec, a decision and two implementation phases without duplicating their contents. Export or copy a workspace without machine-specific paths.
 

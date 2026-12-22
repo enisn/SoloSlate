@@ -75,6 +75,40 @@ The CLI prints a static HTML preview to stdout with `--preview`. Add `--json` fo
 - Markdown, plain text and sanitized HTML documents include local PNG, JPEG, GIF and WebP images up to 2 MiB each and 16 MiB total. Remote, ignored or inaccessible images use fallback text. Only in-document anchors remain active.
 - PDF and PNG use a local headless browser on the machine running SoloSlate. If Chrome, Edge or Chromium cannot be found, set `CHROMIUM_PATH` before starting SoloSlate or running the export command. You can also open the HTML file in a browser and print to PDF. Board printouts list every column and expand all included details.
 
+## Edit Markdown in place
+
+Open a Markdown file and choose **Edit document**. The editor includes the original frontmatter. **Preview** shows the rendered body and **Write** returns to the draft. **Save changes** writes to the original path. HTML and plain text previews stay read-only.
+
+Choose **Edit idea** in the reader or Inbox to edit the note body, title, status and linked plan. Choose **Edit card** on the board to edit its details, labels and position. Details on a linked card belong to the board. Follow the card title to edit the linked document itself.
+
+Use **Ctrl+B** or **Ctrl+I** to format selected text. **Ctrl+Enter** or **Ctrl+S** saves the inline editor. **Escape** cancels. On macOS use **Command** in place of **Ctrl**.
+
+## Navigate and undo on a canvas
+
+Drag the background to pan, or hold **Space** and drag across nodes. Hold **Alt**, **Ctrl**, **Command** or **Space** and scroll to zoom around the pointer. Use **Fit canvas** or **Shift+1** to show all nodes and **Shift+2** to fit the selection.
+
+Choose **Editing** to enter **Read-only** mode. You can still select, pan and zoom. The lock applies only to this open view and resets when you leave or reload it. Other editors can still change the file.
+
+Click a node or focus it and press **Enter** to select it. Hold **Shift** to toggle individual nodes or drag a rectangle around several. **Ctrl+A** selects all. Drag a selected node to move the set. **Alt**-drag or **Ctrl+D** duplicates the set and its internal connections. **Delete** or **Backspace** removes selected items and their incident lines. **Esc** clears the selection.
+
+Use **Arrange** to align two or more nodes or equalize gaps between three or more. Choose **Snap to grid** or **Snap to cards** for moves and corner resizing. Hold **Space** after starting a drag to bypass snapping.
+
+Choose **Group** to enclose the selection or create an empty frame. Enter a name and press **Enter**. Click the name to change it. Drag the header to move the frame and everything fully inside it. Removing just the frame leaves its contents in place.
+
+Double-click empty space to start a text node at that point. Write Markdown and press **Ctrl+Enter** to add it. **Escape** discards the draft without creating a node.
+
+Double-click an existing text node or choose **Edit text** to write and preview Markdown in place. The node returns to its original size when you save or cancel.
+
+Drag any corner of a node to resize it. The opposite corner stays fixed and the dimensions appear as you drag. Release to save or press **Escape** during the drag to cancel. Choose **Edit node** to enter exact dimensions, change color or position, or remove the node.
+
+Drag from a node’s side to another node to draw an arrow. The round handles show which sides will connect. Drop on a specific side to choose it, or near the center to use the side facing the source. Release over empty space to draft a connected text node. The card and connection are saved together. Press **Escape** to cancel. For keyboard access, activate **Connect node** on the source and then on the destination.
+
+Click a connection line or choose **Connection options** beside its label to set its color and arrow direction. Drag either round endpoint to a different node or side. Releasing an existing endpoint over empty space keeps the connection unchanged.
+
+Double-click a connection line or activate its center label or pencil to edit the label in place. Press **Enter** or click the canvas to save. **Escape** cancels. Clear the text and save to remove just the label. The separate **×** beside the label removes the connection. Labels use the optional [JSON Canvas edge label](https://jsoncanvas.org/spec/1.0/#edges) and appear in exported snapshots.
+
+Use **Ctrl+Z** to undo and **Ctrl+Shift+Z** or **Ctrl+Y** to redo. The toolbar also has **Undo** and **Redo** buttons. Node and connection changes, including moves, are saved to the canvas file on each step. Pan and zoom stay independent. The last 50 changes are available until you leave the canvas, reload the page or another writer changes the file.
+
 ## What gets written
 
 - `.soloslate/Boards/<slug>.md` holds one board. A YAML header declares `kanban-plugin: board` and `title`. Each level-two heading starts a column. Each task is a text card or a wiki link with the exact project-relative path and extension. Four spaces indent details. File order is the layout. For example, `- [ ] [[docs/plan.md]]` pins a file to a column.
@@ -92,7 +126,7 @@ Commit the files to share a layout. For personal use, add `/.soloslate/` to `.gi
 
 Use the project root as the vault root for matching links. The **Obsidian** button uses [Obsidian URI](https://obsidian.md/help/uri) and requires a registered local vault. Standard Markdown, simple wiki links, board headings and tasks are portable. Obsidian may hide dot-folders such as `.soloslate/` and `.planning/`. SoloSlate indexes eligible files there directly. It leaves vault settings and hidden source paths intact.
 
-The diagram editor focuses on text and file nodes. Custom Obsidian plugins, query blocks, transclusion, advanced canvas styles and per-plugin board settings are outside the supported subset. Edit ordinary documents in your editor. HTML previews are sanitized, and Markdown previews omit remote assets and embedded HTML. The reader handles common project-relative links and unambiguous wiki names. It does not implement heading jumps, full-text indexing or automatic rename tracking.
+The diagram editor focuses on text and file nodes. Custom Obsidian plugins, query blocks, transclusion, advanced canvas styles and per-plugin board settings are outside the supported subset. HTML previews are sanitized, and Markdown previews omit remote assets and embedded HTML. The reader handles common project-relative links and unambiguous wiki names. It does not implement heading jumps, full-text indexing or automatic rename tracking.
 
 After an external edit, a stale save is rejected. Copy your draft before closing it, reopen the item and reconcile. The writer checks revisions and uses a same-directory temporary file. There is no cross-process lock or automatic merge. Malformed sources are reported as warnings. Fix the named file in your editor. Keep backups or use Git.
 

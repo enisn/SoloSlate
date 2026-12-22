@@ -211,9 +211,7 @@ function Sidebar({ view, param, hide }) {
         {cats.length > 0 && <div className="sectionlabel">Collections</div>}
         {cats
           .filter(([k]) => !['Roadmaps', 'Documents'].includes(k))
-          .map(([k, count]) =>
-            item(kinds[k] || (k === 'History' ? History : FileText), k, 'docs', k, count),
-          )}
+          .map(([k, count]) => item(kinds[k] || (k === 'History' ? History : FileText), k, 'docs', k, count))}
         {cats.some(([k]) => k === 'Documents') &&
           item(FileText, 'Other files', 'docs', 'Documents', cats.find(([k]) => k === 'Documents')[1])}
       </nav>
@@ -243,14 +241,19 @@ function App() {
     [toast, T] = useState(''),
     [menu, M] = useState(false),
     [collapsed, C] = useState(false)
-  const sequence = useRef(0),
+  const latestRefresh = useRef(null),
     search = useRef(null),
     timer = useRef()
-  async function refresh() {
-    const n = ++sequence.current
-    const next = await request('state')
-    if (n === sequence.current) setState(next)
-    return next
+  function refresh() {
+    const pending = request('state').then((next) => {
+      // A watcher refresh can supersede the one awaited by a save. Wait for the
+      // winning response so the canvas doesn't discard history against stale data.
+      if (latestRefresh.current !== pending) return latestRefresh.current
+      setState(next)
+      return next
+    })
+    latestRefresh.current = pending
+    return pending
   }
   function notify(s) {
     T(s)
@@ -266,7 +269,18 @@ function App() {
     events.onerror = () => O(false)
     // Only new hash entries have a known in-app predecessor. Keep the marker on reload and traversal.
     if (!history.state) remember({ canGoBack: false })
-    const change = () => {
+    const hasDraft = () => document.querySelector('.inline-editor[data-dirty]')
+    const unload = (e) => {
+      if (hasDraft()) {
+        e.preventDefault()
+        e.returnValue = true
+      }
+    }
+    const change = (event) => {
+      if (hasDraft() && !window.confirm('Discard unsaved changes and leave this page?')) {
+        history.replaceState({ canGoBack: false }, '', event.oldURL)
+        return
+      }
       if (!history.state) remember({ canGoBack: true })
       L(route())
       M(false)
@@ -291,10 +305,12 @@ function App() {
       }
     }
     addEventListener('hashchange', change)
+    addEventListener('beforeunload', unload)
     addEventListener('keydown', keys)
     return () => {
       events.close()
       removeEventListener('hashchange', change)
+      removeEventListener('beforeunload', unload)
       removeEventListener('keydown', keys)
     }
   }, [])
@@ -404,7 +420,7 @@ function App() {
             ) : view === 'board' ? (
               <Board board={board} />
             ) : view === 'canvas' ? (
-              <Canvas canvas={canvas} />
+              <Canvas key={canvas?.key} canvas={canvas} />
             ) : view === 'inbox' ? (
               <Inbox />
             ) : (

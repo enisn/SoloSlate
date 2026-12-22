@@ -1,7 +1,6 @@
 import { AskAgent } from './Prompts'
 import React, { useEffect, useState } from 'react'
-import Markdown from 'react-markdown'
-import gfm from 'remark-gfm'
+import { InlineEditor, MarkdownBody, MarkdownField, withoutHeader } from './Markdown'
 import DOMPurify from 'dompurify'
 import { FileText, ArrowLeft, Plus, ArrowUpRight, SquarePen, Inbox as Tray, Search } from 'lucide-react'
 import {
@@ -23,7 +22,8 @@ import {
 } from './common'
 import { CardEditor } from './Board'
 
-export function NoteEditor({ note, convert = false }) {
+export function NoteEditor({ note, convert = false, onClose }) {
+  const Form = onClose ? InlineEditor : Dialog
   const initial = note?.data || { title: '', body: '', status: 'pending' }
   const [title, T] = useState(initial.title),
     [body, B] = useState(initial.body),
@@ -45,7 +45,9 @@ export function NoteEditor({ note, convert = false }) {
     }
   }
   return (
-    <Dialog
+    <Form
+      onClose={onClose}
+      stale={note && state.notes.find((n) => n.key === note.key)?.rev !== note.rev}
       title={note ? 'Edit idea' : 'Quick note'}
       save={save}
       submit={note ? 'Save changes' : 'Save to inbox'}
@@ -63,12 +65,13 @@ export function NoteEditor({ note, convert = false }) {
           />
         </label>
       )}
-      <label>
-        {note && 'Details'}
+      {note ? (
+        <MarkdownField value={body} onChange={B} rows={8} />
+      ) : (
         <textarea
-          data-focus={!note ? true : undefined}
-          required={!note}
-          aria-label={note ? 'Details' : 'Note'}
+          data-focus
+          required
+          aria-label="Note"
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !e.nativeEvent.isComposing) {
               e.preventDefault()
@@ -78,9 +81,9 @@ export function NoteEditor({ note, convert = false }) {
           rows={6}
           value={body}
           onChange={(e) => B(e.target.value)}
-          placeholder={note ? 'Add context, questions or a Markdown checklist…' : 'What’s on your mind?'}
+          placeholder="What’s on your mind?"
         />
-      </label>
+      )}
       {note ? (
         <label>
           Status
@@ -106,13 +109,14 @@ export function NoteEditor({ note, convert = false }) {
           </small>
         </>
       )}
-    </Dialog>
+    </Form>
   )
 }
 export function Inbox() {
   const { state, setModal } = useProject(),
-    [mode, M] = useState('Pending')
-  const rows = state.notes.filter(
+    [mode, M] = useState('Pending'),
+    [editing, edit] = useState(null)
+  const rows = (editing?.notes || state.notes).filter(
     (n) => mode === 'All' || (mode === 'Pending' && pending(n)) || n.data.status === mode.toLowerCase(),
   )
   return (
@@ -126,7 +130,7 @@ export function Inbox() {
       </div>
       <div className="switch">
         {['Pending', 'Planned', 'Archived', 'All'].map((m) => (
-          <button key={m} aria-pressed={m === mode} onClick={() => M(m)}>
+          <button key={m} disabled={!!editing} aria-pressed={m === mode} onClick={() => M(m)}>
             {m}
           </button>
         ))}
@@ -143,41 +147,52 @@ export function Inbox() {
         <div className="notes">
           {rows.map((n) => (
             <article className="idea" key={n.key}>
-              <div className="row">
-                <span className={'tag ' + n.data.status}>{n.data.status}</span>
-                <span className="grow" />
-                <ReferenceActions text={n.ref} />
-                <button
-                  className="icon"
-                  aria-label="Edit idea"
-                  onClick={() => setModal(<NoteEditor note={n} />)}
-                >
-                  <SquarePen />
-                </button>
-              </div>
-              <a className="title" href={href('doc', n.ref)}>
-                {n.data.title}
-              </a>
-              <p>
-                {n.data.body.trimStart().split('\n')[0].trim() === n.data.title
-                  ? n.data.body.trimStart().split('\n').slice(1).join('\n')
-                  : n.data.body}
-              </p>
-              <div className="row wrap">
-                <button className="plain" onClick={() => setModal(<CardEditor source={n.ref} />)}>
-                  <Plus /> Add to board
-                </button>
-                {pending(n) && (
-                  <button onClick={() => setModal(<NoteEditor note={n} convert />)}>
-                    Plan idea <ArrowUpRight />
-                  </button>
-                )}
-                {n.data.plan && (
-                  <a className="btn" href={href('doc', n.data.plan)}>
-                    Open plan <ArrowUpRight />
+              {editing?.key === n.key ? (
+                <NoteEditor note={n} convert={editing.convert} onClose={() => edit(null)} />
+              ) : (
+                <>
+                  <div className="row">
+                    <span className={'tag ' + n.data.status}>{n.data.status}</span>
+                    <span className="grow" />
+                    <ReferenceActions text={n.ref} />
+                    <button
+                      className="icon"
+                      aria-label="Edit idea"
+                      data-edit
+                      disabled={!!editing}
+                      onClick={() => edit({ notes: state.notes, key: n.key })}
+                    >
+                      <SquarePen />
+                    </button>
+                  </div>
+                  <a className="title" href={href('doc', n.ref)}>
+                    {n.data.title}
                   </a>
-                )}
-              </div>
+                  <p>
+                    {n.data.body.trimStart().split('\n')[0].trim() === n.data.title
+                      ? n.data.body.trimStart().split('\n').slice(1).join('\n')
+                      : n.data.body}
+                  </p>
+                  <div className="row wrap">
+                    <button className="plain" onClick={() => setModal(<CardEditor source={n.ref} />)}>
+                      <Plus /> Add to board
+                    </button>
+                    {pending(n) && (
+                      <button
+                        disabled={!!editing}
+                        onClick={() => edit({ notes: state.notes, key: n.key, convert: true })}
+                      >
+                        Plan idea <ArrowUpRight />
+                      </button>
+                    )}
+                    {n.data.plan && (
+                      <a className="btn" href={href('doc', n.data.plan)}>
+                        Open plan <ArrowUpRight />
+                      </a>
+                    )}
+                  </div>
+                </>
+              )}
             </article>
           ))}
         </div>
@@ -267,60 +282,34 @@ export function Library({ kind = '', query }) {
   )
 }
 
-// Convert wiki links at the Markdown text-node level, leaving inline and fenced code alone.
-function wiki() {
-  function walk(node) {
-    if (!node.children || node.type === 'link') return
-    node.children = node.children.flatMap((child) => {
-      if (child.type !== 'text') {
-        walk(child)
-        return [child]
-      }
-      const parts = []
-      let at = 0
-      for (const m of child.value.matchAll(/\[\[([^\]\n|]+)(?:\|([^\]\n]+))?\]\]/g)) {
-        parts.push(
-          { type: 'text', value: child.value.slice(at, m.index) },
-          {
-            type: 'link',
-            url: './' + encodeURIComponent(m[1].split('#')[0]),
-            title: 'wikilink',
-            children: [{ type: 'text', value: m[2] || m[1] }],
-          },
-        )
-        at = m.index + m[0].length
-      }
-      return parts.concat({ type: 'text', value: child.value.slice(at) })
-    })
+function DocumentEditor({ file, draft, stale, onClose }) {
+  const [value, setValue] = useState(draft.text.replaceAll('\r\n', '\n'))
+  const { notify } = useProject()
+  async function save() {
+    const data = draft.text.includes('\r\n') ? value.replaceAll('\n', '\r\n') : value
+    await request('document', { key: file, rev: draft.rev, data })
+    return () => notify('Saved to ' + file)
   }
-  return walk
+  return (
+    <InlineEditor title="Edit document" save={save} stale={stale} onClose={onClose}>
+      <MarkdownField document value={value} onChange={setValue} rows={18} />
+    </InlineEditor>
+  )
 }
-function resolve(file, url, docs, localWiki) {
-  try {
-    const target = decodeURIComponent(url.split('#')[0])
-    const sibling = decodeURIComponent(
-      new URL(target, 'http://local/' + file.split('/').map(encodeURIComponent).join('/')).pathname,
-    ).slice(1)
-    const root = target.replace(/^\.?\//, '')
-    const candidates = localWiki ? [root, sibling] : [sibling, root]
-    for (const s of candidates)
-      for (const ext of ['', '.md']) if (docs.some((d) => d.path === s + ext)) return s + ext
-    const matches = docs.filter((d) => d.path.endsWith('/' + root + '.md') || d.path.endsWith('/' + root))
-    if (matches.length === 1) return matches[0].path
-  } catch {}
-}
+
 export function Reader({ file, doc }) {
   const { state, setModal } = useProject(),
     note = state.notes.find((n) => n.ref === file)
   const [source, setSource] = useState(null),
     [error, E] = useState(''),
-    [raw, R] = useState(false)
+    [raw, R] = useState(false),
+    [draft, edit] = useState(null)
   useEffect(() => {
     let active = true
     request('document?path=' + encodeURIComponent(file))
       .then((r) => {
         if (active) {
-          setSource(r.text)
+          setSource({ text: r.text, rev: doc?.rev })
           E('')
         }
       })
@@ -341,7 +330,7 @@ export function Reader({ file, doc }) {
       Back
     </button>
   )
-  if (!doc)
+  if (!doc && !draft)
     return (
       <div className="empty">
         {backButton}
@@ -350,88 +339,92 @@ export function Reader({ file, doc }) {
         <a href="#docs">All documents</a>
       </div>
     )
-  const text = source?.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '')
+  const text = source && withoutHeader(source.text)
   const html = /\.html?$/i.test(file)
-  const link = ({ href: url = '', children, title }) => {
-    if (/^https?:\/\//i.test(url))
-      return (
-        <a href={url} rel="noopener noreferrer" target="_blank">
-          {children}
-        </a>
-      )
-    const ref = resolve(file, url, state.docs, title === 'wikilink')
-    return ref ? <a href={href('doc', ref)}>{children}</a> : <span title={url}>{children}</span>
-  }
+  const editable = /\.(md|markdown|mdx)$/i.test(file)
+  const close = () => edit(null)
   return (
     <section className="reader">
-      <div className="row wrap tools">
-        {backButton}
-        <span className="grow" />
-        {note && (
-          <button onClick={() => setModal(<NoteEditor note={note} />)}>
-            <SquarePen />
-            Edit idea
+      {!draft && (
+        <div className="row wrap tools">
+          {backButton}
+          <span className="grow" />
+          {(note || editable) && (
+            <button
+              data-edit
+              disabled={!note && (!source || source.rev !== doc.rev || !!error)}
+              onClick={() => edit(note ? { note } : source)}
+            >
+              <SquarePen />
+              {note ? 'Edit idea' : 'Edit document'}
+            </button>
+          )}
+          <button onClick={() => R(!raw)}>{raw ? 'Preview' : 'Source'}</button>
+          {note && <ReferenceActions compact={false} text={note.ref} />}
+          <AskAgent action={note ? 'idea' : 'doc'} file={file} />
+          <Obsidian file={file} />
+          <ExportSnapshot type="doc" itemKey={file} file={file} />
+          <button onClick={() => setModal(<CardEditor source={file} />)}>
+            <Plus />
+            Add to board
           </button>
-        )}
-        <button onClick={() => R(!raw)}>{raw ? 'Preview' : 'Source'}</button>
-        {note && <ReferenceActions compact={false} text={note.ref} />}
-        <AskAgent action={note ? 'idea' : 'doc'} file={file} />
-        <Obsidian file={file} />
-        <ExportSnapshot type="doc" itemKey={file} file={file} />
-        <button onClick={() => setModal(<CardEditor source={file} />)}>
-          <Plus />
-          Add to board
-        </button>
-      </div>
+        </div>
+      )}
       <div className="row reader-path">
         <span className="filepath">{file}</span>
         {!note && <CopyReference compact text={file} label="Copy path" message="Path copied" />}
       </div>
-      <article className="markdown">
-        {error ? (
-          <p role="alert">{error}</p>
-        ) : source === null ? (
-          'Loading…'
-        ) : raw || /\.txt$/i.test(file) ? (
-          <pre>{source}</pre>
-        ) : html ? (
-          <div
-            dangerouslySetInnerHTML={{
-              __html: DOMPurify.sanitize(source, {
-                USE_PROFILES: { html: true },
-                FORBID_TAGS: [
-                  'style',
-                  'form',
-                  'img',
-                  'button',
-                  'input',
-                  'audio',
-                  'video',
-                  'source',
-                  'iframe',
-                  'object',
-                  'embed',
-                  'base',
-                  'link',
-                  'meta',
-                ],
-                ALLOWED_ATTR: ['colspan', 'rowspan', 'title'],
-                ALLOW_DATA_ATTR: false,
-              }),
-            }}
-          />
+      {draft ? (
+        draft.note ? (
+          <NoteEditor note={draft.note} onClose={close} />
         ) : (
-          <>
-            {!/^#\s/.test(text) && !(note && text.trimStart().startsWith(doc.title.replace(/…$/, ''))) && (
-              <h1>{doc.title}</h1>
-            )}
-            {note?.data.plan && <a href={href('doc', note.data.plan)}>Open linked plan</a>}
-            <Markdown remarkPlugins={[gfm, wiki]} components={{ a: link, img: ({ alt }) => <em>{alt}</em> }}>
-              {text}
-            </Markdown>
-          </>
-        )}
-      </article>
+          <DocumentEditor file={file} draft={draft} stale={draft.rev !== doc?.rev} onClose={close} />
+        )
+      ) : (
+        <article className="markdown">
+          {error ? (
+            <p role="alert">{error}</p>
+          ) : source === null ? (
+            'Loading…'
+          ) : raw || /\.txt$/i.test(file) ? (
+            <pre>{source.text}</pre>
+          ) : html ? (
+            <div
+              dangerouslySetInnerHTML={{
+                __html: DOMPurify.sanitize(source.text, {
+                  USE_PROFILES: { html: true },
+                  FORBID_TAGS: [
+                    'style',
+                    'form',
+                    'img',
+                    'button',
+                    'input',
+                    'audio',
+                    'video',
+                    'source',
+                    'iframe',
+                    'object',
+                    'embed',
+                    'base',
+                    'link',
+                    'meta',
+                  ],
+                  ALLOWED_ATTR: ['colspan', 'rowspan', 'title'],
+                  ALLOW_DATA_ATTR: false,
+                }),
+              }}
+            />
+          ) : (
+            <>
+              {!/^#\s/.test(text) && !(note && text.trimStart().startsWith(doc.title.replace(/…$/, ''))) && (
+                <h1>{doc.title}</h1>
+              )}
+              {note?.data.plan && <a href={href('doc', note.data.plan)}>Open linked plan</a>}
+              <MarkdownBody text={text} file={file} />
+            </>
+          )}
+        </article>
+      )}
     </section>
   )
 }

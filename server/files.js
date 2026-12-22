@@ -47,7 +47,7 @@ export function read(root, file) {
     fs.closeSync(fd)
   }
 }
-export function save(root, file, text, revision = null) {
+export function save(root, file, text, revision = null, { preserveMode = false } = {}) {
   check(Buffer.byteLength(text) <= limit, 'File too large')
   const name = locate(root, file, true)
   const tmp = path.join(path.dirname(name), '.' + randomUUID() + '.tmp')
@@ -64,6 +64,12 @@ export function save(root, file, text, revision = null) {
     } else {
       const current = read(root, file)
       check(current !== null && digest(current) === revision, conflict, 409)
+      if (preserveMode) {
+        const mode = fs.lstatSync(name).mode & 0o777
+        check(mode & 0o222, 'Document is read-only', 403)
+        fs.accessSync(name, fs.constants.W_OK)
+        fs.chmodSync(tmp, mode)
+      }
       fs.renameSync(tmp, name)
     }
   } finally {
