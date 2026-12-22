@@ -458,6 +458,7 @@ export function Canvas({ canvas: current }) {
     gesture = useRef(),
     space = useRef(false)
   const [readOnly, lock] = useState(false)
+  const [panning, setPanning] = useState(false)
   const [snap, setSnap] = useState('')
   const [selection, select] = useState(new Set())
   const [edgeId, pickEdge] = useState(null)
@@ -478,6 +479,7 @@ export function Canvas({ canvas: current }) {
   function cancelGesture() {
     if (!gesture.current) return
     gesture.current = null
+    setPanning(false)
     move(null)
     setConnection(null)
     setMarquee(null)
@@ -592,7 +594,12 @@ export function Canvas({ canvas: current }) {
     const viewport = view.current
     if (!viewport) return
     function wheel(e) {
-      if (!(e.altKey || e.ctrlKey || e.metaKey || space.current)) return
+      if (!(e.altKey || e.ctrlKey || e.metaKey || space.current)) {
+        if (!e.deltaY || e.target.closest('.inline-editor, .node.editing')) return
+        // Keep the wheel with an overflowing card even at either end of its scroll range.
+        const content = e.target.closest('.node-content')
+        if (content && content.scrollHeight > content.clientHeight) return
+      }
       e.preventDefault()
       if (gesture.current || !e.deltaY) return
       const rect = viewport.getBoundingClientRect()
@@ -711,11 +718,14 @@ export function Canvas({ canvas: current }) {
     setConnection(connectionAt(e, g))
   }
   function start(e, node) {
-    if (gesture.current || e.button !== 0 || e.target.closest('button,a,.zoom') || busy || draft) return
+    const middle = e.button === 1
+    if (gesture.current || busy || draft || e.target.closest('.zoom')) return
+    if (!middle && (e.button !== 0 || e.target.closest('button,a'))) return
     e.stopPropagation()
     e.preventDefault()
     view.current.focus({ preventScroll: true })
-    const pan = space.current
+    const pan = middle || space.current
+    if (pan) setPanning(true)
     const { corner, side } = pan || readOnly ? {} : e.target.dataset
     const target = corner || side ? e.target : e.currentTarget
     target.setPointerCapture(e.pointerId)
@@ -793,6 +803,7 @@ export function Canvas({ canvas: current }) {
     const g = gesture.current
     if (g?.pointerId !== e.pointerId) return
     gesture.current = null
+    setPanning(false)
     if (g.marquee) {
       setMarquee(null)
       choose(g.marquee.ids)
@@ -888,9 +899,14 @@ export function Canvas({ canvas: current }) {
       <div
         className="viewport"
         data-readonly={readOnly || undefined}
+        data-panning={panning || undefined}
         ref={view}
         tabIndex={-1}
         onDoubleClick={addTextAtPointer}
+        onPointerDownCapture={(e) => {
+          // Start before node handles and wires can capture the middle button.
+          if (e.button === 1) start(e, null)
+        }}
         onPointerDown={(e) => start(e, null)}
         onPointerMove={drag}
         onPointerUp={end}
@@ -1182,7 +1198,7 @@ export function Canvas({ canvas: current }) {
             onClose={closeEditor}
           />
         )}
-        <div className="zoom" title="Alt or Ctrl + scroll to zoom at the pointer">
+        <div className="zoom" title="Scroll to zoom at the pointer">
           <button
             aria-label="Undo"
             aria-keyshortcuts="Control+z Meta+z"

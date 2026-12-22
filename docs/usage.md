@@ -85,7 +85,9 @@ Use **Ctrl+B** or **Ctrl+I** to format selected text. **Ctrl+Enter** or **Ctrl+S
 
 ## Navigate and undo on a canvas
 
-Drag the background to pan, or hold **Space** and drag across nodes. Hold **Alt**, **Ctrl**, **Command** or **Space** and scroll to zoom around the pointer. Use **Fit canvas** or **Shift+1** to show all nodes and **Shift+2** to fit the selection.
+Scroll to zoom around the pointer. Over a long card or the Markdown editor, the wheel scrolls the content, even at either end. Hold **Alt**, **Ctrl**, **Command** or **Space** while scrolling to zoom there as well.
+
+Drag the background to pan. Across nodes and connections, drag with the middle mouse button or hold **Space** and drag. The closed hand cursor indicates panning. Use **Fit canvas** or **Shift+1** to show all nodes and **Shift+2** to fit the selection.
 
 Choose **Editing** to enter **Read-only** mode. You can still select, pan and zoom. The lock applies only to this open view and resets when you leave or reload it. Other editors can still change the file.
 

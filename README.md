@@ -14,7 +14,7 @@ npx soloslate
 
 SoloSlate opens in your browser. If it stays closed, follow the local URL in the terminal. Press **Ctrl+C** there to stop the server.
 
-![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.8.0/docs/screenshots/board.png)
+![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.8.1/docs/screenshots/board.png)
 
 ## Try it with Trailbook
 
@@ -25,9 +25,9 @@ SoloSlate opens in your browser. If it stays closed, follow the local URL in the
 
 Double-click a connection to label it. Click the line to change its color or direction, or drag an endpoint to another node. Drop a new connection on empty space to write a linked Markdown card.
 
-Shift-click nodes or Shift-drag around them to select a set. Move, duplicate, align or group them together. Use **Space** and drag to pan, **Shift+2** to fit the selection and **Ctrl+Z** to undo. Choose **Editing** to lock the canvas while exploring.
+Shift-click nodes or Shift-drag around them to select a set. Move, duplicate, align or group them together. Scroll to zoom around the pointer or read a long card. Drag with the middle mouse button or hold **Space** and drag to pan. Use **Shift+2** to fit the selection and **Ctrl+Z** to undo. Choose **Editing** to lock the canvas while exploring.
 
-![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.8.0/docs/screenshots/canvas.png)
+![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.8.1/docs/screenshots/canvas.png)
 
 ## Share a snapshot
 

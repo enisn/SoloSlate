@@ -155,7 +155,9 @@ export function CanvasTools({
           </select>
         )}
         {!count && !edge && (
-          <small>{readOnly ? 'Drag to pan' : 'Shift + drag to select · Space + drag to pan'}</small>
+          <small>
+            {!readOnly && 'Shift + drag to select · '}Scroll to zoom · Middle drag or Space + drag to pan
+          </small>
         )}
       </div>
       <button

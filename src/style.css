@@ -1070,7 +1070,9 @@ pre {
   cursor: grab;
   user-select: none;
 }
-.viewport:active {
+.viewport:active,
+.viewport[data-panning],
+.viewport[data-panning] * {
   cursor: grabbing;
 }
 .viewport .empty {
@@ -1126,6 +1128,7 @@ pre {
   border-radius: inherit;
   padding: inherit;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 .resize-handle {
   position: absolute;
