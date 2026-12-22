@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
+import React, { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   X,
   ExternalLink,
@@ -33,6 +33,26 @@ export const kinds = {
 export const href = (view, key = '') => '#' + view + (key ? '/' + encodeURIComponent(key) : '')
 export const go = (...args) => {
   window.location.hash = href(...args)
+}
+export function remember(values) {
+  history.replaceState({ ...history.state, ...values }, '')
+}
+export function clearReturnTarget() {
+  if (history.state?.returnTo) remember({ returnTo: null })
+}
+export function useDocumentLink(context) {
+  const previous = useRef(null)
+  useLayoutEffect(() => {
+    previous.current?.focus()
+  }, [])
+  return (file) => ({
+    href: href('doc', file),
+    ref: history.state?.returnTo?.file === file ? previous : null,
+    onClick: (event) => {
+      if (!event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey)
+        remember({ returnTo: { ...context, file } })
+    },
+  })
 }
 export const pending = (n) => ['pending', 'clarifying'].includes(n.data.status)
 async function fetchApi(path, body, signal) {
@@ -70,7 +90,12 @@ export function Progress({ doc }) {
     </span>
   ) : null
 }
-function CopyReference({ text, compact = false, message = 'Note reference copied' }) {
+export function CopyReference({
+  text,
+  compact = false,
+  message = 'Note reference copied',
+  label = 'Copy reference',
+}) {
   const { notify, setModal } = useProject()
   async function copy() {
     try {
@@ -78,7 +103,7 @@ function CopyReference({ text, compact = false, message = 'Note reference copied
       notify(message)
     } catch {
       setModal(
-        <Dialog title="Copy reference">
+        <Dialog title={label}>
           <label>
             Copy this reference manually
             <textarea
@@ -96,13 +121,13 @@ function CopyReference({ text, compact = false, message = 'Note reference copied
   return (
     <button
       type="button"
-      aria-label="Copy reference"
+      aria-label={label}
       className={compact ? 'icon' : undefined}
-      title={compact ? 'Copy reference' : undefined}
+      title={compact ? label : undefined}
       onClick={copy}
     >
       <Copy size={compact ? 15 : 16} />
-      {!compact && 'Copy reference'}
+      {!compact && label}
     </button>
   )
 }

@@ -23,7 +23,18 @@ import {
   Moon,
   Monitor,
 } from 'lucide-react'
-import { Context, Dialog, useProject, go, href, request, pending, kinds } from './common'
+import {
+  Context,
+  Dialog,
+  useProject,
+  go,
+  href,
+  remember,
+  clearReturnTarget,
+  request,
+  pending,
+  kinds,
+} from './common'
 import { Board, BoardEditor } from './Board'
 import { Reader, Library, Inbox, NoteEditor } from './Library'
 import { Canvas, NewCanvas } from './Canvas'
@@ -227,7 +238,7 @@ function App() {
     [online, O] = useState(false),
     [modal, setModal] = useState(null),
     [locationState, L] = useState(route),
-    [query, Q] = useState(''),
+    [query, Q] = useState(() => history.state?.returnTo?.query || ''),
     [error, report] = useState(''),
     [toast, T] = useState(''),
     [menu, M] = useState(false),
@@ -253,10 +264,13 @@ function App() {
       refresh().catch((e) => report(e.message))
     }
     events.onerror = () => O(false)
+    // Only new hash entries have a known in-app predecessor. Keep the marker on reload and traversal.
+    if (!history.state) remember({ canGoBack: false })
     const change = () => {
+      if (!history.state) remember({ canGoBack: true })
       L(route())
       M(false)
-      if (document.activeElement !== search.current) Q('')
+      if (document.activeElement !== search.current) Q(history.state?.returnTo?.query || '')
     }
     function keys(e) {
       if (document.querySelector('dialog[open]')) return
@@ -296,7 +310,8 @@ function App() {
     : state.boards.length
       ? ['board', state.boards[0].key]
       : ['docs', '']
-  const board = state.boards.find((b) => b.key === param),
+  const doc = view === 'doc' && state.docs.find((d) => d.path === param),
+    board = state.boards.find((b) => b.key === param),
     canvas = state.canvases.find((c) => c.key === param)
   const label =
     { doc: 'Documents', board: 'Boards', canvas: 'Canvases', inbox: 'Inbox' }[view] || param || 'Documents'
@@ -316,12 +331,26 @@ function App() {
             >
               <PanelLeft size={18} />
             </button>
-            <div className="crumb">
-              <Folder size={16} />
-              <strong>{state.name}</strong>
-              <ChevronRight size={15} />
-              {label}
-            </div>
+            <nav className={doc ? 'crumb document-crumb' : 'crumb'} aria-label="Breadcrumb">
+              <span className="row crumb-root">
+                <Folder size={16} aria-hidden="true" />
+                <a href="#" title={state.name}>
+                  {state.name}
+                </a>
+                <ChevronRight size={15} aria-hidden="true" />
+              </span>
+              {doc ? (
+                <>
+                  <a href={href('docs', doc.category)}>{doc.category}</a>
+                  <ChevronRight size={15} aria-hidden="true" />
+                  <span aria-current="page" title={param}>
+                    {param.split('/').at(-1)}
+                  </span>
+                </>
+              ) : (
+                <span aria-current="page">{label}</span>
+              )}
+            </nav>
             <span className="grow" />
             <label className="search">
               <Search size={16} />
@@ -332,6 +361,7 @@ function App() {
                 ref={search}
                 value={query}
                 onChange={(e) => {
+                  clearReturnTarget()
                   Q(e.target.value)
                   if (view !== 'docs' || param) go('docs')
                 }}
@@ -370,7 +400,7 @@ function App() {
           )}
           <div className="surface" key={view + param}>
             {view === 'doc' ? (
-              <Reader file={param} />
+              <Reader file={param} doc={doc} />
             ) : view === 'board' ? (
               <Board board={board} />
             ) : view === 'canvas' ? (

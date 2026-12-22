@@ -6,6 +6,7 @@ import DOMPurify from 'dompurify'
 import { FileText, ArrowLeft, Plus, ArrowUpRight, SquarePen, Inbox as Tray, Search } from 'lucide-react'
 import {
   useProject,
+  useDocumentLink,
   go,
   href,
   request,
@@ -13,6 +14,7 @@ import {
   Progress,
   Dialog,
   DocumentSelect,
+  CopyReference,
   ReferenceActions,
   ExportSnapshot,
   Obsidian,
@@ -188,7 +190,8 @@ export function Library({ kind = '', query }) {
   const noteRefs = new Set(state.notes.map((n) => n.ref))
   const all = state.docs.filter((d) => !kind || d.category === kind)
   const rows = all.filter((d) => (d.title + ' ' + d.path).toLowerCase().includes(query.trim().toLowerCase()))
-  const [max, setMax] = useState(100)
+  const [max, setMax] = useState(() => history.state?.returnTo?.max || 100)
+  const documentLink = useDocumentLink({ query, max })
   return (
     <section className="page">
       <div className="heading">
@@ -226,7 +229,7 @@ export function Library({ kind = '', query }) {
             return (
               <div key={d.path} className="docrow">
                 <div className="row doc-name">
-                  <a href={href('doc', d.path)}>
+                  <a {...documentLink(d.path)}>
                     <span className={'fileicon ' + d.category}>
                       <Icon size={18} />
                     </span>
@@ -306,9 +309,8 @@ function resolve(file, url, docs, localWiki) {
     if (matches.length === 1) return matches[0].path
   } catch {}
 }
-export function Reader({ file }) {
+export function Reader({ file, doc }) {
   const { state, setModal } = useProject(),
-    doc = state.docs.find((d) => d.path === file),
     note = state.notes.find((n) => n.ref === file)
   const [source, setSource] = useState(null),
     [error, E] = useState(''),
@@ -329,9 +331,20 @@ export function Reader({ file }) {
       active = false
     }
   }, [file, doc?.rev])
+  function back() {
+    if (history.state?.canGoBack) history.back()
+    else location.replace(href('docs', doc?.category))
+  }
+  const backButton = (
+    <button onClick={back}>
+      <ArrowLeft aria-hidden="true" />
+      Back
+    </button>
+  )
   if (!doc)
     return (
       <div className="empty">
+        {backButton}
         <h2>Document missing or excluded</h2>
         <p>{file}</p>
         <a href="#docs">All documents</a>
@@ -352,10 +365,7 @@ export function Reader({ file }) {
   return (
     <section className="reader">
       <div className="row wrap tools">
-        <a className="btn" href={href('docs', doc.category)}>
-          <ArrowLeft />
-          {doc.category}
-        </a>
+        {backButton}
         <span className="grow" />
         {note && (
           <button onClick={() => setModal(<NoteEditor note={note} />)}>
@@ -373,7 +383,10 @@ export function Reader({ file }) {
           Add to board
         </button>
       </div>
-      <div className="filepath">{file}</div>
+      <div className="row reader-path">
+        <span className="filepath">{file}</span>
+        {!note && <CopyReference compact text={file} label="Copy path" message="Path copied" />}
+      </div>
       <article className="markdown">
         {error ? (
           <p role="alert">{error}</p>

@@ -5,7 +5,8 @@ import { Plus, Settings2, ArrowUp, ArrowDown, Trash2, SquarePen, Link2, X } from
 import {
   useProject,
   go,
-  href,
+  clearReturnTarget,
+  useDocumentLink,
   request,
   Tag,
   Progress,
@@ -333,7 +334,12 @@ export function Board({ board }) {
   const { state, setModal, report, refresh } = useProject()
   const drag = useRef(null)
   const [marker, mark] = useState('')
-  const [filter, setFilter] = useState('')
+  const [filter, setFilter] = useState(() => history.state?.returnTo?.filter || '')
+  const documentLink = useDocumentLink({ filter })
+  function changeFilter(value) {
+    clearReturnTarget()
+    setFilter(value)
+  }
   if (!board)
     return <div className="empty">This board is unavailable. Select another or check for file errors.</div>
   const labels = boardLabels(board)
@@ -401,7 +407,7 @@ export function Board({ board }) {
               aria-label="Filter by label"
               className="label-filter"
               value={selected ? filter : ''}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) => changeFilter(e.target.value)}
             >
               <option value="">All labels</option>
               {labels.map((name) => (
@@ -459,7 +465,7 @@ export function Board({ board }) {
                     </button>
                   </div>
                   {doc ? (
-                    <a className="title" draggable={false} href={href('doc', card.ref)}>
+                    <a className="title" draggable={false} {...documentLink(card.ref)}>
                       {doc.title}
                     </a>
                   ) : (
@@ -477,7 +483,7 @@ export function Board({ board }) {
                           className="plain tag card-label"
                           aria-label={'Filter by #' + name}
                           aria-pressed={filter === labelKey(name)}
-                          onClick={() => setFilter(filter === labelKey(name) ? '' : labelKey(name))}
+                          onClick={() => changeFilter(filter === labelKey(name) ? '' : labelKey(name))}
                         >
                           #{name}
                         </button>

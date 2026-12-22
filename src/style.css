@@ -161,7 +161,7 @@ aside {
 .brand img {
   width: 32px;
 }
-nav {
+aside nav {
   padding: 11px 13px 24px;
   overflow: auto;
   flex: 1;
@@ -191,7 +191,8 @@ nav {
 .nav span,
 .docrow strong,
 .filepath,
-.crumb strong,
+.crumb-root a,
+.crumb [aria-current],
 .ref span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -255,9 +256,21 @@ main {
   min-width: 0;
   white-space: nowrap;
 }
-.crumb strong {
+.crumb-root {
+  min-width: 0;
+  max-width: 24ch;
+}
+.crumb-root a {
   color: var(--ink);
   font-weight: 580;
+}
+.crumb a {
+  padding: 6px 0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.crumb a:hover {
+  color: var(--accent);
 }
 .search {
   display: flex;
@@ -897,8 +910,14 @@ pre {
   max-width: 990px;
   margin: auto;
 }
-.reader > .filepath {
-  margin: 18px 0;
+.reader-path {
+  margin: 14px 0;
+}
+.reader-path .filepath {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
 }
 .markdown {
   line-height: 1.78;
@@ -1063,6 +1082,16 @@ pre {
   .crumb {
     display: none;
   }
+  .topbar:has(.document-crumb) {
+    flex-wrap: wrap;
+    padding-block: 12px 4px;
+    flex-shrink: 0;
+  }
+  .document-crumb {
+    display: flex;
+    order: 1;
+    flex-basis: 100%;
+  }
   .topbar {
     gap: 10px;
   }
@@ -1129,6 +1158,7 @@ pre {
   }
 }
 @media (max-width: 560px) {
+  .document-crumb .crumb-root,
   .quick span,
   .docrow .tag,
   .labels span:nth-child(2),
