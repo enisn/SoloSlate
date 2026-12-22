@@ -466,9 +466,13 @@ try {
   await page.locator('dialog').getByRole('button', { name: 'Create canvas' }).click()
   await click('Add text')
   await input('Text').fill('New idea')
+  const color = page.getByRole('combobox', { name: 'Color', exact: true })
+  await color.press('ArrowDown')
+  assert.equal(await color.inputValue(), '1')
   await click('Add node')
   const node = page.locator('.node').first()
   const bounds = await node.boundingBox()
+  assert.equal(app.snapshot().canvases[0].data.nodes[0].color, '1')
   await page.mouse.move(bounds.x + 25, bounds.y + 20)
   await page.mouse.down()
   await page.mouse.move(bounds.x - 230, bounds.y - 80, { steps: 7 })
@@ -478,6 +482,7 @@ try {
   await input('Document').selectOption('README.md')
   await click('Add node')
   await button('Connect node').first().click()
+  assert.equal(await node.evaluate((n) => getComputedStyle(n).outlineStyle), 'solid')
   await button('Connect node').nth(1).click()
   await button('Remove connection').waitFor()
   await page.reload()
@@ -514,6 +519,116 @@ try {
     fs.renameSync(path.join(root, file + '.tmp'), path.join(root, file))
   }
   const canvas = app.snapshot().canvases[0]
+  const savedNodes = () => JSON.parse(fs.readFileSync(path.join(root, canvas.ref), 'utf8')).nodes
+  const fileNode = page.locator('.node.file')
+  const border = (target) => target.evaluate((el) => getComputedStyle(el).borderTopColor)
+  assert.equal(await border(fileNode), 'rgb(140, 122, 255)')
+  const group = {
+    id: 'g', type: 'group', label: 'Region', color: '4', extra: 1,
+    x: 0, y: 0, width: 2200, height: 900,
+  }
+  const card = { width: 260, height: 150, y: 200 }
+  const invalid = '#123456;display:none'
+  const nodes = [
+    group,
+    { ...canvas.data.nodes[0], ...card, x: 100 },
+    { ...canvas.data.nodes[1], ...card, x: 500, color: '#AbC123' },
+    { ...card, x: 900, type: 'link', url: 'https://example.org', id: 'link', color: '5' },
+    { ...card, x: 1300, type: 'text', text: 'Unknown', id: 'unknown', color: invalid },
+  ]
+  const edges = ['2', '#123456', invalid].map((value, i) => ({
+    id: 'edge' + i,
+    fromNode: nodes[i + 1].id,
+    toNode: nodes[i + 2].id,
+    color: value,
+  }))
+  replace(canvas.ref, JSON.stringify({ nodes, edges }))
+  const region = page.locator('.node.group')
+  await region.waitFor()
+  await click('Fit canvas')
+  const idea = page.locator('.node.text').first()
+  const unknown = page.locator('.node.text').last()
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme })
+    await themed(colorScheme)
+    assert.equal(await border(idea), 'rgb(210, 85, 85)')
+    assert.equal(await border(fileNode), 'rgb(171, 193, 35)')
+    assert.equal(await border(region), 'rgb(40, 150, 100)')
+    assert.equal(await border(page.locator('.node.link')), 'rgb(42, 153, 170)')
+    assert.equal(await border(unknown), colorScheme === 'dark' ? 'rgb(57, 63, 80)' : 'rgb(226, 229, 238)')
+    assert(!(await unknown.getAttribute('style')).includes('#123456'))
+    const wires = await page.locator('.wires > path').evaluateAll((paths) =>
+      paths.map((p) => {
+        const marker = document.querySelector(p.getAttribute('marker-end').slice(4, -1))
+        return [getComputedStyle(p).stroke, getComputedStyle(marker.querySelector('path')).fill]
+      }),
+    )
+    assert.deepEqual(wires, ['rgb(214, 127, 50)', 'rgb(18, 52, 86)', 'rgb(129, 118, 219)'].map((c) => [c, c]))
+    const paints = await page.locator('.node').evaluateAll((items) => {
+      const ctx = document.createElement('canvas').getContext('2d')
+      const luminance = (color) => {
+        ctx.fillStyle = color
+        ctx.fillRect(0, 0, 1, 1)
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data, (n) => {
+          const c = n / 255
+          return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+        })
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b
+      }
+      return items.map((item) => {
+        const style = getComputedStyle(item)
+        luminance(getComputedStyle(document.querySelector('.viewport')).backgroundColor)
+        const bg = luminance(style.backgroundColor)
+        const ratios = [item, ...item.querySelectorAll('a, .filepath')].map((el) => {
+          const fg = luminance(getComputedStyle(el).color)
+          return (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05)
+        })
+        return { bg, ratios, width: parseFloat(style.borderTopWidth) }
+      })
+    })
+    for (const paint of paints.slice(0, -1)) {
+      assert.notEqual(paint.bg, paints.at(-1).bg)
+      assert(paint.width >= 3)
+      assert(paint.ratios.every((ratio) => ratio >= 4.5))
+    }
+    await shot('canvas-colors-' + colorScheme)
+  }
+  const editNode = (target) => target.getByRole('button', { name: 'Edit node' }).click()
+  async function saveNode() {
+    await click('Save changes')
+    await page.locator('dialog').waitFor({ state: 'hidden' })
+  }
+  await editNode(fileNode)
+  assert.equal(await input('Hex color').inputValue(), '#AbC123')
+  await saveNode()
+  assert.equal(savedNodes()[2].color, '#AbC123')
+  await editNode(unknown)
+  // The label's text includes the textarea's current text, so an exact label match only works on an empty one.
+  await page.locator('dialog textarea').fill('Still unknown')
+  await saveNode()
+  assert.equal(savedNodes()[4].color, invalid)
+  await editNode(region)
+  await color.selectOption({ label: 'Custom hex' })
+  await input('Hex color').fill('#abc')
+  assert.equal(await input('Hex color').evaluate((el) => el.validity.patternMismatch), true)
+  await input('Hex color').fill('#123456')
+  await saveNode()
+  assert.deepEqual(savedNodes()[0], { ...group, color: '#123456' })
+  assert.equal(await border(region), 'rgb(18, 52, 86)')
+  await editNode(fileNode)
+  await color.selectOption({ label: 'Purple' })
+  await saveNode()
+  assert.equal(await border(fileNode), 'rgb(153, 83, 204)')
+  await editNode(idea)
+  await color.selectOption({ label: 'Custom hex' })
+  await input('Hex color').fill('#ffffff')
+  await saveNode()
+  assert.equal(await border(idea), 'rgb(255, 255, 255)')
+  await editNode(idea)
+  await color.selectOption({ label: 'None' })
+  await saveNode()
+  assert(!Object.hasOwn(savedNodes()[1], 'color'))
+  console.log('Browser: canvas colors, contrast, arrowheads and color edits passed')
   const original = canvas.data.nodes[0]
   original.text = 'Edited by agent'
   original.x += 20

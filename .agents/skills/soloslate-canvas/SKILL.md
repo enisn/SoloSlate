@@ -22,6 +22,7 @@ Run `soloslate canvases --json` to find the intended diagram. Open that .canvas 
 - Use a project-relative file path with its extension for existing documents. Verify the exact path with `soloslate scan`. Avoid copying document text into a node. Text nodes hold original thoughts.
 - Keep unique string ids stable. Positions are integer pixels from the top-left, with x increasing right and y down. Negative coordinates are valid. Use positive integer dimensions. Leave room for the node header. For new rows allow 80 to 120 pixels between rectangles.
 - Preserve existing layout, node order (stacking), labels, groups, links, colors and unknown fields. Move only requested nodes. Connections use node ids. Remove incident edges when removing a node. Avoid dangling endpoints and repeated connections.
+- For node and edge `color`, use a preset string `"1"` through `"6"` (red, orange, yellow, green, cyan, purple) or a six-digit hex string such as `"#2a99aa"`. Omit the key for no color.
 - Read the latest revision before patching, especially if the board is open. Write complete valid JSON. Run `soloslate check` and verify the requested nodes and edges in the saved file. Use Fit in SoloSlate for distant nodes. Advanced styling may render differently in Obsidian.
 
 See [JSON Canvas 1.0](https://jsoncanvas.org/spec/1.0/) for optional fields.

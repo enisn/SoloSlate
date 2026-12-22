@@ -1,4 +1,5 @@
 import { AskAgent, Prompt } from './Prompts'
+import { canvasColor, canvasPresets, defaultCanvasColor, hexPattern } from '../server/canvas-colors.js'
 import React, { useState, useRef, useEffect } from 'react'
 import {
   Plus,
@@ -42,8 +43,17 @@ export function NewCanvas() {
     </Dialog>
   )
 }
+function colorChoice(value) {
+  if (value === undefined) return ''
+  if (!canvasColor(value)) return 'keep'
+  return value.startsWith('#') ? 'custom' : value
+}
+
 function NodeEditor({ canvas, node }) {
+  const initialColor = colorChoice(node.color)
   const [draft, set] = useState(node),
+    [choice, choose] = useState(initialColor),
+    [hex, setHex] = useState(initialColor === 'custom' ? node.color : ''),
     [remove, ask] = useState(false)
   const edit = (patch) => set({ ...draft, ...patch })
   const exists = !!node.id
@@ -52,8 +62,13 @@ function NodeEditor({ canvas, node }) {
     if (remove) {
       data.nodes = data.nodes.filter((n) => n.id !== node.id)
       data.edges = data.edges.filter((e) => e.fromNode !== node.id && e.toNode !== node.id)
-    } else if (exists) data.nodes[data.nodes.findIndex((n) => n.id === node.id)] = draft
-    else data.nodes.push({ ...draft, id: uid() })
+    } else {
+      const next = { ...draft }
+      if (!choice) delete next.color
+      else if (choice !== 'keep') next.color = choice === 'custom' ? hex : choice
+      if (exists) data.nodes[data.nodes.findIndex((n) => n.id === node.id)] = next
+      else data.nodes.push({ ...next, id: uid() })
+    }
     await persist(canvas, data)
   }
   return (
@@ -95,6 +110,34 @@ function NodeEditor({ canvas, node }) {
               />
             </label>
           ) : null}
+          <div className="row pair">
+            <label>
+              Color
+              <select value={choice} onChange={(e) => choose(e.target.value)}>
+                {initialColor === 'keep' && <option value="keep">Keep existing value</option>}
+                <option value="">None</option>
+                {canvasPresets.map(({ name }, i) => (
+                  <option key={name} value={i + 1}>
+                    {name}
+                  </option>
+                ))}
+                <option value="custom">Custom hex</option>
+              </select>
+            </label>
+            {choice === 'custom' && (
+              <label>
+                Hex color
+                <input
+                  required
+                  pattern={hexPattern}
+                  placeholder="#rrggbb"
+                  title="Enter # followed by six hexadecimal digits"
+                  value={hex}
+                  onChange={(e) => setHex(e.target.value)}
+                />
+              </label>
+            )}
+          </div>
           <div className="row pair">
             {['x', 'y', 'width', 'height'].map((k) => (
               <label key={k}>
@@ -140,6 +183,15 @@ function curve(e, a, b) {
   ]
   return 'M ' + p + ' C ' + offset(p, from) + ' ' + offset(q, to) + ' ' + q
 }
+function nodeProps(node, active) {
+  const { x, y, width, height, type } = node
+  const color = canvasColor(node.color)
+  return {
+    className: 'node ' + type + (color ? ' colored' : '') + (active ? ' active' : ''),
+    style: { left: x, top: y, width, height, '--node-color': color },
+  }
+}
+
 export function Canvas({ canvas }) {
   const { setModal, state, refresh, report } = useProject()
   const view = useRef(),
@@ -165,6 +217,7 @@ export function Canvas({ canvas }) {
     if (canvas) fit()
   }, [canvas?.key])
   if (!canvas) return <div className="empty">Canvas unavailable</div>
+  const strokes = data.edges.map((e) => canvasColor(e.color) || defaultCanvasColor)
   async function commit(next, origin = canvas) {
     try {
       await persist(origin, next)
@@ -299,18 +352,28 @@ export function Canvas({ canvas }) {
         >
           <svg className="wires">
             <defs>
-              <marker id="arrow" orient="auto" markerWidth="6" markerHeight="6" refX="5" refY="3">
-                <path fill="#8176db" d="M0 0 L6 3 L0 6 Z" />
-              </marker>
+              {[...new Set(strokes)].map((stroke) => (
+                <marker
+                  key={stroke}
+                  id={'arrow-' + stroke.slice(1)}
+                  orient="auto"
+                  markerWidth="6"
+                  markerHeight="6"
+                  refX="5"
+                  refY="3"
+                >
+                  <path fill={stroke} d="M0 0 L6 3 L0 6 Z" />
+                </marker>
+              ))}
             </defs>
-            {data.edges.map((e) => (
+            {data.edges.map((e, i) => (
               <path
                 key={e.id}
                 d={curve(e, find(e.fromNode), find(e.toNode))}
-                stroke="#8176db"
+                stroke={strokes[i]}
                 strokeWidth="2.5"
                 fill="none"
-                markerEnd={e.toEnd === 'none' ? undefined : 'url(#arrow)'}
+                markerEnd={e.toEnd === 'none' ? undefined : 'url(#arrow-' + strokes[i].slice(1) + ')'}
               />
             ))}
           </svg>
@@ -334,12 +397,7 @@ export function Canvas({ canvas }) {
             )
           })}
           {nodes.map((n) => (
-            <div
-              key={n.id}
-              className={'node ' + n.type + (from === n.id ? ' active' : '')}
-              style={{ left: n.x, top: n.y, width: n.width, height: n.height }}
-              onPointerDown={(e) => start(e, n)}
-            >
+            <div key={n.id} {...nodeProps(n, from === n.id)} onPointerDown={(e) => start(e, n)}>
               <header>
                 <GripHorizontal />
                 <span className="grow" />

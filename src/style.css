@@ -1412,6 +1412,25 @@ pre {
   }
 }
 
+:root[data-theme] .node.colored {
+  border: 4px solid var(--node-color);
+  /* The wider border comes out of the padding, so a color never moves or clips the text. */
+  padding: 7px 11px 11px;
+  background: color-mix(in srgb, var(--node-color) 12%, var(--panel, white));
+  &.group {
+    border-width: 3px;
+    padding: 8px 12px 12px;
+    border-style: dashed;
+    background: color-mix(in srgb, var(--node-color) 6%, transparent);
+  }
+  & .filepath {
+    color: var(--ink);
+  }
+  &.active {
+    outline-offset: 4px;
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root[data-theme='system'] {
     background: #14161d;

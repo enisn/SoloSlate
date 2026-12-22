@@ -1,4 +1,5 @@
 import { distinctLabels, labelKey } from './labels.js'
+import { canvasColor, defaultCanvasColor } from './canvas-colors.js'
 
 function escape(value) {
   return typeof value === 'string'
@@ -171,11 +172,7 @@ const canvasCSS =
   .map-list h2 {break-after:avoid}
 }
 `
-function color(value) {
-  const palette = ['#d25555', '#d67f32', '#b5961a', '#289664', '#2a99aa', '#9953cc']
-  if (typeof value === 'string' && /^#[a-f\d]{6}$/i.test(value)) return value
-  return typeof value === 'string' && /^[1-6]$/.test(value) ? palette[Number(value) - 1] : '#8176db'
-}
+const color = (value) => canvasColor(value) || defaultCanvasColor
 
 function endpoint(node, side, fallback) {
   const offsets = new Map([
@@ -249,7 +246,7 @@ export function canvasView({ nodes, edges }, titles = new Map(), anchors = new M
     html: `<div class="view-tools"><button aria-label="Zoom out">−</button><button aria-label="Zoom in">+</button><button>Fit</button><output></output></div>
     <div class="map" tabindex="0" role="region" aria-label="Canvas overview">
     <svg viewBox="${left} ${top} ${width} ${height}">
-    <defs><marker id="arrow" orient="auto-start-reverse" markerWidth="6" markerHeight="6" refX="5" refY="3"><path fill="#8176db" d="M0 0 L6 3 L0 6 Z"/></marker></defs>
+    <defs><marker id="arrow" orient="auto-start-reverse" markerWidth="6" markerHeight="6" refX="5" refY="3"><path fill="${defaultCanvasColor}" style="fill:context-stroke" d="M0 0 L6 3 L0 6 Z"/></marker></defs>
     ${lines}${blocks}</svg></div>
     <div class="map-list"><h2>Nodes</h2><ol>${list}</ol>${connections ? '<h2>Connections</h2><ul>' + connections + '</ul>' : ''}</div>`,
     css: canvasCSS,
