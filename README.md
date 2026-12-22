@@ -14,7 +14,7 @@ npx soloslate
 
 SoloSlate opens in your browser. If it stays closed, follow the local URL in the terminal. Press **Ctrl+C** there to stop the server.
 
-![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.6.1/docs/screenshots/board.png)
+![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.7.0/docs/screenshots/board.png)
 
 ## Try it with Trailbook
 
@@ -25,7 +25,7 @@ SoloSlate opens in your browser. If it stays closed, follow the local URL in the
 
 When adding or editing a node, choose a preset or enter a custom hex color. Choose **None** to clear it. The canvas also shows edge colors saved in the file.
 
-![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.6.1/docs/screenshots/canvas.png)
+![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.7.0/docs/screenshots/canvas.png)
 
 ## Share a snapshot
 
