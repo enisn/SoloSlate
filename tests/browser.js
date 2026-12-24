@@ -6,6 +6,7 @@ import path from 'node:path'
 import assert from 'node:assert/strict'
 import { serve } from '../server/http.js'
 import { project } from '../server/project.js'
+import { verifyReadAloud } from './read-aloud.js'
 
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'slate-browser-'))
 const write = (file, text) => {
@@ -17,6 +18,13 @@ write('README.md', '# Field notebook\n\n[[Docs/Plans/Search.md|Read plan]]')
 write(
   'Docs/Plans/Search.md',
   '# Search across field notes\n\n- [x] Check existing tools\n- [ ] Decide index format',
+)
+write(
+  'Reading.md',
+  '# Reading sample\n\n[[Docs/Plans/Search.md|Read plan]]\n\n' +
+    'Uzun bir cümle. '.repeat(40) + 'a'.repeat(159) + '🎧son' +
+    '\n\nAynı **sözcük burada** devam ediyor.'.repeat(6) +
+    '\n\nSon paragraf.',
 )
 write('.planning/ROADMAP.md', '# Project roadmap\n\n## Spring\n\n- [ ] Ship v1')
 write('.agents/AGENTS.md', '# Contribution guide')
@@ -31,6 +39,7 @@ let browser, page
 const shots = process.env.SCREENSHOTS
 try {
   browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH, headless: true })
+  await verifyReadAloud(browser, server.url, shots)
   page = await browser.newPage({ viewport: { width: 1360, height: 830 } })
   page.setDefaultTimeout(4500)
   const errors = []

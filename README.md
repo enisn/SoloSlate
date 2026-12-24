@@ -14,7 +14,7 @@ npx soloslate
 
 SoloSlate opens in your browser. If it stays closed, follow the local URL in the terminal. Press **Ctrl+C** there to stop the server.
 
-![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.8.1/docs/screenshots/board.png)
+![Trailbook board with the Offline trail maps card in progress, two labels and a checklist](https://cdn.jsdelivr.net/npm/soloslate@0.9.0/docs/screenshots/board.png)
 
 ## Try it with Trailbook
 
@@ -27,7 +27,11 @@ Double-click a connection to label it. Click the line to change its color or dir
 
 Shift-click nodes or Shift-drag around them to select a set. Move, duplicate, align or group them together. Scroll to zoom around the pointer or read a long card. Drag with the middle mouse button or hold **Space** and drag to pan. Use **Shift+2** to fit the selection and **Ctrl+Z** to undo. Choose **Editing** to lock the canvas while exploring.
 
-![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.8.1/docs/screenshots/canvas.png)
+![The Trailbook canvas connects routes, offline maps, a field journal and export](https://cdn.jsdelivr.net/npm/soloslate@0.9.0/docs/screenshots/canvas.png)
+
+## Listen to a document
+
+Open a document and choose **Read aloud**. Pick a local voice and speed, then press **Play** to follow the highlighted text. Drag the slider to skip passages or select text and choose **Read from here**. SoloSlate uses voices your browser identifies as local and requires no API key.
 
 ## Share a snapshot
 

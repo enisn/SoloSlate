@@ -75,6 +75,20 @@ The CLI prints a static HTML preview to stdout with `--preview`. Add `--json` fo
 - Markdown, plain text and sanitized HTML documents include local PNG, JPEG, GIF and WebP images up to 2 MiB each and 16 MiB total. Remote, ignored or inaccessible images use fallback text. Only in-document anchors remain active.
 - PDF and PNG use a local headless browser on the machine running SoloSlate. If Chrome, Edge or Chromium cannot be found, set `CHROMIUM_PATH` before starting SoloSlate or running the export command. You can also open the HTML file in a browser and print to PDF. Board printouts list every column and expand all included details.
 
+## Listen to a document
+
+In a document preview, choose **Read aloud** beside the file path. Select the document language and a local voice, choose a speed and press **Play**. SoloSlate reads the visible text in short passages. **Pause** and **Resume** continue from the last word reported by the device or repeat the current passage if the voice does not report word positions. **Stop** returns to the beginning.
+
+The reader highlights the current passage. Browsers and voices that report word positions can also highlight the current word. Clear **Auto-scroll** to browse freely while listening.
+
+- Drag the position slider or use its arrow keys to move by passage. **Home** and **End** jump to the first and last passages. The numbers show passages, not elapsed time.
+- Choose **Previous passage** or **Next passage** to skip one step. To start within a passage, select text in the preview and choose **Read from here**. Playback continues from the selection’s start through the rest of the document.
+- Adjust the speed from 0.5× to 3× during playback. Changing speed or voice may repeat part of the current passage.
+
+Closing the player, switching to source or editing, leaving the document or reloading a changed file stops playback. SoloSlate uses only voices the browser identifies as local. No API key is needed. If your language is missing, install a speech voice in your device settings and reopen the reader. Voice availability varies by browser and operating system.
+
+On Linux, if Chromium lists no voices even with Speech Dispatcher installed, try launching Chromium with `--enable-speech-dispatcher`.
+
 ## Edit Markdown in place
 
 Open a Markdown file and choose **Edit document**. The editor includes the original frontmatter. **Preview** shows the rendered body and **Write** returns to the draft. **Save changes** writes to the original path. HTML and plain text previews stay read-only.

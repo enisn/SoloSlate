@@ -1,8 +1,18 @@
 import { AskAgent } from './Prompts'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { ReadAloud } from './ReadAloud'
 import { InlineEditor, MarkdownBody, MarkdownField, withoutHeader } from './Markdown'
 import DOMPurify from 'dompurify'
-import { FileText, ArrowLeft, Plus, ArrowUpRight, SquarePen, Inbox as Tray, Search } from 'lucide-react'
+import {
+  FileText,
+  ArrowLeft,
+  Plus,
+  ArrowUpRight,
+  SquarePen,
+  Inbox as Tray,
+  Search,
+  Volume2,
+} from 'lucide-react'
 import {
   useProject,
   useDocumentLink,
@@ -298,6 +308,9 @@ function DocumentEditor({ file, draft, stale, onClose }) {
 }
 
 export function Reader({ file, doc }) {
+  const article = useRef(null)
+  const readButton = useRef(null)
+  const [reading, setReading] = useState(false)
   const { state, setModal } = useProject(),
     note = state.notes.find((n) => n.ref === file)
   const [source, setSource] = useState(null),
@@ -306,6 +319,7 @@ export function Reader({ file, doc }) {
     [draft, edit] = useState(null)
   useEffect(() => {
     let active = true
+    setReading(false)
     request('document?path=' + encodeURIComponent(file))
       .then((r) => {
         if (active) {
@@ -353,13 +367,23 @@ export function Reader({ file, doc }) {
             <button
               data-edit
               disabled={!note && (!source || source.rev !== doc.rev || !!error)}
-              onClick={() => edit(note ? { note } : source)}
+              onClick={() => {
+                setReading(false)
+                edit(note ? { note } : source)
+              }}
             >
               <SquarePen />
               {note ? 'Edit idea' : 'Edit document'}
             </button>
           )}
-          <button onClick={() => R(!raw)}>{raw ? 'Preview' : 'Source'}</button>
+          <button
+            onClick={() => {
+              setReading(false)
+              R(!raw)
+            }}
+          >
+            {raw ? 'Preview' : 'Source'}
+          </button>
           {note && <ReferenceActions compact={false} text={note.ref} />}
           <AskAgent action={note ? 'idea' : 'doc'} file={file} />
           <Obsidian file={file} />
@@ -373,7 +397,22 @@ export function Reader({ file, doc }) {
       <div className="row reader-path">
         <span className="filepath">{file}</span>
         {!note && <CopyReference compact text={file} label="Copy path" message="Path copied" />}
+        {!draft && !raw && source && source.rev === doc.rev && !error && (
+          <button ref={readButton} aria-expanded={reading} onClick={() => setReading(!reading)}>
+            <Volume2 />
+            Read aloud
+          </button>
+        )}
       </div>
+      {reading && (
+        <ReadAloud
+          article={article}
+          onClose={() => {
+            setReading(false)
+            readButton.current?.focus()
+          }}
+        />
+      )}
       {draft ? (
         draft.note ? (
           <NoteEditor note={draft.note} onClose={close} />
@@ -381,7 +420,7 @@ export function Reader({ file, doc }) {
           <DocumentEditor file={file} draft={draft} stale={draft.rev !== doc?.rev} onClose={close} />
         )
       ) : (
-        <article className="markdown">
+        <article ref={article} className="markdown">
           {error ? (
             <p role="alert">{error}</p>
           ) : source === null ? (

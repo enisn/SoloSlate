@@ -912,6 +912,86 @@ pre {
 .reader-path {
   margin: 14px 0;
 }
+.reader-path button[aria-expanded] {
+  margin-left: auto;
+}
+.read-aloud {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel, white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+}
+.read-aloud select {
+  padding: 7px;
+}
+.read-aloud .local-voice {
+  flex: 1 1 160px;
+}
+@media (max-width: 680px) {
+  .read-aloud > .icon:last-of-type {
+    margin-left: auto;
+  }
+  .read-aloud select {
+    order: 1;
+    flex-grow: 1;
+  }
+  .read-aloud .local-voice {
+    order: 2;
+    flex-basis: 100%;
+  }
+}
+.reading-position {
+  order: 3;
+  flex-basis: 100%;
+}
+.reading-position input {
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.reading-position input[type='range'] {
+  flex: 1 1 170px;
+  margin: 0;
+  padding: 0;
+  height: 28px;
+}
+.reading-position label {
+  flex-direction: row;
+  cursor: pointer;
+  font-size: 13px;
+  gap: 4px;
+}
+.reading-position button {
+  padding: 4px 8px;
+}
+.reading-position small {
+  font-variant-numeric: tabular-nums;
+}
+.markdown::highlight(passage),
+.markdown *::highlight(passage) {
+  background-color: #ffe58a;
+  color: #282014;
+}
+.markdown::highlight(spoken-word),
+.markdown *::highlight(spoken-word) {
+  background-color: #5141be;
+  color: white;
+  text-decoration: underline;
+}
+.markdown [data-reading] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.read-aloud [role='status'] {
+  font-size: 13px;
+  flex-basis: 100%;
+}
+.read-aloud [role='status']:empty {
+  display: none;
+}
 .reader-path .filepath {
   margin: 0;
   white-space: pre-wrap;
