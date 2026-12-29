@@ -1933,15 +1933,37 @@ form > .handoff {
   border-top: 1px solid var(--line);
 }
 
+.shell:has(.canvas-page[data-fullscreen]) :is(aside, .topbar, .scrim) {
+  display: none;
+}
+.canvas-page[data-fullscreen] {
+  padding: 8px;
+}
+.canvas-page[data-fullscreen] .heading {
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.canvas-page[data-fullscreen] h1 {
+  font-size: 18px;
+  letter-spacing: -0.4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.canvas-page[data-fullscreen] .heading .filepath {
+  display: none;
+}
+.canvas-page[data-fullscreen] .viewport {
+  min-height: min(330px, 50dvh);
+}
 .canvas-tools {
-  padding: 0;
-  margin: 0 0 8px;
-  border: none;
-  min-width: 0;
-  justify-content: space-between;
+  margin-bottom: 8px;
   white-space: nowrap;
 }
 .canvas-actions {
+  flex: 1;
+  margin: 0;
+  border: none;
   min-width: 0;
   overflow-x: auto;
   gap: 5px;

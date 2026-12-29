@@ -99,6 +99,8 @@ Use **Ctrl+B** or **Ctrl+I** to format selected text. **Ctrl+Enter** or **Ctrl+S
 
 ## Navigate and undo on a canvas
 
+Choose **Fullscreen** beside **Editing** or **Read-only** to hide the sidebar and top bar. Choose it again to return. Your zoom, selection and open Markdown draft stay in place. If the browser blocks fullscreen, the canvas fills the current window.
+
 Scroll to zoom around the pointer. Over a long card or the Markdown editor, the wheel scrolls the content, even at either end. Hold **Alt**, **Ctrl**, **Command** or **Space** while scrolling to zoom there as well.
 
 Drag the background to pan. Across nodes and connections, drag with the middle mouse button or hold **Space** and drag. The closed hand cursor indicates panning. Use **Fit canvas** or **Shift+1** to show all nodes and **Shift+2** to fit the selection.

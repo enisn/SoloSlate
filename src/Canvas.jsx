@@ -452,12 +452,39 @@ function useCanvasHistory(canvas, gesture, editing) {
   return { busy, saveCanvas, commit, travel, canUndo: !busy && past.length, canRedo: !busy && future.length }
 }
 
+function useCanvasFullscreen() {
+  const [fullscreen, setFullscreen] = useState(false)
+  useEffect(() => {
+    if (!fullscreen) return
+    function sync() {
+      if (!document.fullscreenElement) setFullscreen(false)
+    }
+    document.addEventListener('fullscreenchange', sync)
+    return () => {
+      document.removeEventListener('fullscreenchange', sync)
+      if (document.fullscreenElement === document.documentElement) {
+        document.exitFullscreen().catch(() => {})
+      }
+    }
+  }, [fullscreen])
+
+  function toggleFullscreen() {
+    setFullscreen(!fullscreen)
+    if (!fullscreen && document.fullscreenEnabled) {
+      // Keep dialogs, toasts and save errors visible. If denied, still fill the window.
+      document.documentElement.requestFullscreen().catch(() => {})
+    }
+  }
+  return { fullscreen, toggleFullscreen }
+}
+
 export function Canvas({ canvas: current }) {
   const { setModal, state } = useProject()
   const view = useRef(),
     gesture = useRef(),
     space = useRef(false)
   const [readOnly, lock] = useState(false)
+  const { fullscreen, toggleFullscreen } = useCanvasFullscreen()
   const [panning, setPanning] = useState(false)
   const [snap, setSnap] = useState('')
   const [selection, select] = useState(new Set())
@@ -546,6 +573,7 @@ export function Canvas({ canvas: current }) {
       const mod = e.ctrlKey || e.metaKey
       if (e.key === 'Escape') {
         if (gesture.current) cancelGesture()
+        else if (fullscreen) toggleFullscreen()
         else choose()
       } else if (e.code === 'Space' && !mod && !e.target.closest('button,a')) {
         space.current = true
@@ -582,7 +610,20 @@ export function Canvas({ canvas: current }) {
     set({ x: (area.width - w * z) / 2 - left * z, y: (area.height - h * z) / 2 - top * z, z })
   }
   useEffect(() => {
-    if (canvas) fit()
+    if (!canvas) return
+    fit()
+    // Keep the same point centered through fullscreen and browser resizes.
+    const viewport = view.current
+    let previous = viewport.getBoundingClientRect()
+    const observer = new ResizeObserver(() => {
+      const next = viewport.getBoundingClientRect()
+      const dx = (next.width - previous.width) / 2
+      const dy = (next.height - previous.height) / 2
+      previous = next
+      if (dx || dy) set((cam) => ({ ...cam, x: cam.x + dx, y: cam.y + dy }))
+    })
+    observer.observe(viewport)
+    return () => observer.disconnect()
   }, [canvas?.key])
   function zoom(ratio, x = view.current.clientWidth / 2, y = view.current.clientHeight / 2) {
     set((current) => {
@@ -853,7 +894,7 @@ export function Canvas({ canvas: current }) {
     connect(null)
   }
   return (
-    <section className="canvas-page">
+    <section className="canvas-page" data-fullscreen={fullscreen || undefined}>
       <div className="heading">
         <div>
           <h1>{canvas.name}</h1>
@@ -872,6 +913,8 @@ export function Canvas({ canvas: current }) {
         </div>
       </div>
       <CanvasTools
+        fullscreen={fullscreen}
+        toggleFullscreen={toggleFullscreen}
         readOnly={readOnly}
         toggleLock={() => {
           cancelGesture()

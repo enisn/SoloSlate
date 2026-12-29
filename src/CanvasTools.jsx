@@ -1,5 +1,5 @@
 import React from 'react'
-import { Copy, Group, Lock, LockOpen, Scan, Trash2, X } from 'lucide-react'
+import { Copy, Expand, Group, Lock, LockOpen, Scan, Shrink, Trash2, X } from 'lucide-react'
 import { canvasPresets, canvasColor, defaultCanvasColor } from '../server/canvas-colors.js'
 
 function EdgeTools({ edge, updateEdge }) {
@@ -59,6 +59,8 @@ function EdgeTools({ edge, updateEdge }) {
 }
 
 export function CanvasTools({
+  fullscreen,
+  toggleFullscreen,
   readOnly,
   toggleLock,
   disabled,
@@ -75,8 +77,8 @@ export function CanvasTools({
   clear,
 }) {
   return (
-    <fieldset disabled={disabled} className="canvas-tools row" aria-label="Canvas tools">
-      <div className="row canvas-actions">
+    <div className="canvas-tools row" role="group" aria-label="Canvas tools">
+      <fieldset disabled={disabled} className="row canvas-actions">
         {edge && !readOnly ? (
           <EdgeTools edge={edge} updateEdge={updateEdge} />
         ) : (
@@ -159,8 +161,9 @@ export function CanvasTools({
             {!readOnly && 'Shift + drag to select · '}Scroll to zoom · Middle drag or Space + drag to pan
           </small>
         )}
-      </div>
+      </fieldset>
       <button
+        disabled={disabled}
         aria-label="Read-only"
         aria-pressed={readOnly}
         title="Toggle read-only mode"
@@ -169,6 +172,14 @@ export function CanvasTools({
         {readOnly ? <Lock /> : <LockOpen />}
         {readOnly ? 'Read-only' : 'Editing'}
       </button>
-    </fieldset>
+      <button
+        aria-label="Fullscreen"
+        aria-pressed={fullscreen}
+        title={fullscreen ? 'Exit fullscreen (Esc)' : 'Enter fullscreen'}
+        onClick={toggleFullscreen}
+      >
+        {fullscreen ? <Shrink /> : <Expand />}
+      </button>
+    </div>
   )
 }
